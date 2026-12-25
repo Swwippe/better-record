@@ -10,7 +10,6 @@
 </p>
 
 <p align="center">
-  <a href="https://better-record.com"><b>better-record.com</b></a> ·
   <a href="#every-feature-system-by-system">Every feature, system by system</a> ·
   <a href="#building-it">Building it</a>
 </p>
@@ -160,39 +159,6 @@ desktop's settings. On macOS, allow Better Record in System Settings > Privacy
 
 The webcam on Linux and macOS has not been tried with a real camera yet.
 
-Recording has not been tried on a computer with an AMD
-card yet: [tell us](https://github.com/blasteur1916/better-record/issues) how
-it goes.
-
-## Installing
-
-Get the installer for your system from the [latest
-version](https://github.com/blasteur1916/better-record/releases/latest), which
-says which file to choose. Installers are not signed by Microsoft or Apple, which costs
-money every year, so your system warns you the first time. The app then
-updates itself; its updates are signed with the project's own key.
-
-## A bug, an idea
-
-In the app: Settings, *Report a bug*. Or [open a report
-here](https://github.com/blasteur1916/better-record/issues/new/choose), in
-English or in French. The number of downloads is
-[public](https://better-record.com/stats/).
-
-## Privacy
-
-In short (the [full policy](https://better-record.com/privacy/) is on the website):
-
-- Recordings are folders on your disk (`.brec`), in your videos folder.
-- **What you type is not recorded.** Only shortcuts (Ctrl+S), special keys and
-  the place of the text cursor are, to make the zooms.
-- No statistics, no account. The app uses the network for three things: looking
-  for a new version (can be turned off), downloading the speech model the first
-  time you make subtitles, and sending a video when you ask for it. On Linux, it
-  also downloads its video codec from Cisco, once (OpenH264 Video Codec provided
-  by Cisco Systems, Inc.), and what reads the text of a recording the first time
-  you look for private information ([Ocrs models](https://github.com/robertknight/ocrs-models),
-  trained on the HierText dataset by Google Research, CC BY-SA 4.0).
 
 ## Building it
 
@@ -255,7 +221,6 @@ why they look the same. The reasons behind each choice are in
 | `crates/br-cli` | `br`, a headless CLI used by integration tests |
 | `apps/desktop` | Desktop app: Tauri shell (`src-tauri`) and React UI (`src`) |
 | `assets/windows` | Application manifest shared by Windows executables (DPI, long paths) |
-| `site` | The [website](https://better-record.com): `node site/build.mjs`, `node site/serve.mjs` to look at it, `npx wrangler deploy` in `site` to publish |
 | `tools/wallpapers` | Generator of the built-in wallpapers |
 | `docs/adr` | Architecture decision records |
 | `spikes` | Throwaway experiments, outside the workspace |
