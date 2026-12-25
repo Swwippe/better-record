@@ -1,0 +1,7 @@
+{
+  "name": "better-record-www",
+  "compatibility_date": "2026-12-01",
+  "main": "worker.js",
+  "workers_dev": false,
+  "routes": [{ "pattern": "www.better-record.com/*", "zone_name": "better-record.com" }]
+}

@@ -1,0 +1,31 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "Better Record",
+    "copyright": "Better Record contributors. MIT or Apache-2.0.",
+    "category": "Video",
+    "shortDescription": "Screen recorder that makes polished videos",
+    "licenseFile": "../../../LICENSE-MIT",
+    "resources": {
+      "../../../LICENSE-MIT": "LICENSE-MIT.txt",
+      "../../../LICENSE-APACHE": "LICENSE-APACHE.txt",
+      "../../../target/licenses/THIRD-PARTY-LICENSES.txt": "THIRD-PARTY-LICENSES.txt"
+    },
+    "linux": {
+      "deb": { "depends": ["libpipewire-0.3-0", "libvulkan1", "libayatana-appindicator3-1"] },
+      "rpm": { "depends": ["pipewire-libs", "vulkan-loader"] }
+    },
+    "macOS": { "minimumSystemVersion": "12.3", "signingIdentity": "-", "hardenedRuntime": false },
+    "windows": {
+      "webviewInstallMode": { "type": "downloadBootstrapper", "silent": true },
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "languages": ["English", "French", "Spanish", "German", "Portuguese", "Italian"],
+        "displayLanguageSelector": false
+      }
+    }
+  }
+}

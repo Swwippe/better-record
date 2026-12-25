@@ -1,0 +1,231 @@
+:root {
+  --bg: #0a0a0c;
+  --panel: #111114;
+  --border: #1f1f24;
+  --text: #ededf0;
+  --text-muted: #8a8a94;
+  --accent: #5b6cff;
+  --warn: #ff8a3d;
+  --danger: #ff5c5c;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --topbar-h: 44px;
+  --sidebar-w: 260px;
+  --timeline-h: 168px;
+
+  color-scheme: dark;
+  font-family: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+.shell {
+  display: grid;
+  height: 100%;
+  grid-template-rows: var(--topbar-h) 1fr var(--timeline-h);
+  grid-template-columns: var(--sidebar-w) 1fr;
+  grid-template-areas:
+    "top top"
+    "side stage"
+    "side timeline";
+}
+
+.shell--collapsed {
+  --sidebar-w: 0px;
+}
+
+.shell--animated {
+  transition: grid-template-columns 220ms var(--ease-out);
+}
+
+.topbar {
+  grid-area: top;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px 0 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+}
+
+.topbar__title {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.topbar__actions {
+  display: flex;
+  gap: 4px;
+}
+
+.sidebar {
+  grid-area: side;
+  overflow: hidden auto;
+  min-width: 0;
+  padding: 16px;
+  border-right: 1px solid var(--border);
+  background: var(--panel);
+}
+
+.shell--collapsed .sidebar {
+  padding: 0;
+  border-right: 0;
+}
+
+.sidebar__note {
+  margin: 12px 0 0;
+  color: var(--text-muted);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.sidebar__error {
+  margin: 12px 0 0;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent);
+  border-radius: 6px;
+  color: var(--danger);
+  overflow-wrap: anywhere;
+}
+
+.section-label {
+  margin: 20px 0 8px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.section-label:first-child {
+  margin-top: 0;
+}
+
+.metrics {
+  margin: 0;
+}
+
+.metric {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+}
+
+.metric dt {
+  color: var(--text-muted);
+}
+
+.metric__value {
+  margin: 0;
+  font-family: "JetBrains Mono", "Cascadia Mono", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.metric__value--warn {
+  color: var(--warn);
+}
+
+/* Same colour as the native clear: any gap around the child stays invisible. */
+.stage {
+  grid-area: stage;
+  min-width: 0;
+  min-height: 0;
+  background: #000;
+}
+
+.stage__slot {
+  width: 100%;
+  height: 100%;
+}
+
+.timeline {
+  grid-area: timeline;
+  padding: 16px;
+  border-top: 1px solid var(--border);
+  background: var(--panel);
+  overflow: auto;
+}
+
+.checks {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text-muted);
+  line-height: 1.7;
+}
+
+.button,
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 120ms var(--ease-out);
+}
+
+.button:hover,
+.toggle:hover {
+  background: #1a1a1f;
+}
+
+.button:focus-visible,
+.toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.toggle__track {
+  position: relative;
+  width: 26px;
+  height: 16px;
+  border-radius: 8px;
+  background: #2a2a31;
+  transition: background-color 160ms var(--ease-out);
+}
+
+.toggle__thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--text);
+  transition: transform 160ms var(--ease-out);
+}
+
+.toggle[aria-checked="true"] .toggle__track {
+  background: var(--accent);
+}
+
+.toggle[aria-checked="true"] .toggle__thumb {
+  transform: translateX(10px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shell--animated,
+  .toggle__track,
+  .toggle__thumb {
+    transition: none;
+  }
+}

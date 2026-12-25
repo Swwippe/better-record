@@ -1,0 +1,9 @@
+{
+  "name": "better-record",
+  "compatibility_date": "2026-12-01",
+  "main": "worker.js",
+  "workers_dev": true,
+  // A route, not a custom domain: the domain keeps its own DNS records.
+  "routes": [{ "pattern": "better-record.com/*", "zone_name": "better-record.com" }],
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/assets/*.mp4"] }
+}

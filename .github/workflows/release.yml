@@ -1,0 +1,109 @@
+# Builds the installers of a version and puts them in a draft release, which
+# is checked by hand before it is published. To make one: set the version in
+# apps/desktop/src-tauri/tauri.conf.json, then push a tag such as v0.1.0.
+# Started by hand, it only builds: the installers are in the run's artifacts.
+#
+# Secrets: TAURI_SIGNING_PRIVATE_KEY signs the updates (required). The
+# BR_* ones turn sharing on (docs/sharing.md).
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+            arguments: --bundles nsis
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "25"
+      - name: Install pnpm (version from package.json)
+        run: npm install --global pnpm@10.33.2
+      - name: Install toolchain from rust-toolchain.toml
+        run: rustup toolchain install
+      - name: Add the target
+        if: matrix.target
+        run: rustup target add ${{ matrix.target }}
+      - name: Install system packages
+        if: runner.os == 'Linux'
+        run: >
+          sudo apt-get update && sudo apt-get install --yes
+          libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf rpm xdg-utils
+          cmake clang libclang-dev libpipewire-0.3-dev
+      # Its PipeWire headers are too old to compile with. The library itself
+      # stays the old one: the app then runs with both.
+      - name: Use the PipeWire headers of Ubuntu 24.04
+        if: runner.os == 'Linux'
+        run: |
+          cd "$RUNNER_TEMP"
+          for file in libspa-0.2-dev libpipewire-0.3-dev; do
+            curl -fsSLO "https://launchpad.net/ubuntu/+archive/primary/+files/${file}_1.0.5-1_amd64.deb"
+          done
+          sha256sum --check - <<'SUMS'
+          6c99d162e23e13cacf8bc3edc312c60545281078398e52e34dc5ebb4209649dc  libspa-0.2-dev_1.0.5-1_amd64.deb
+          c0b34ed6a34391a94c0711966dbea9b6b5a98758d88813824c05d6662e0b60c9  libpipewire-0.3-dev_1.0.5-1_amd64.deb
+          SUMS
+          for file in *_1.0.5-1_amd64.deb; do sudo dpkg --extract "$file" /; done
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: ${{ matrix.target }}
+      - name: Install the page's packages
+        run: pnpm install --frozen-lockfile
+        working-directory: apps/desktop
+      - name: Collect the licences
+        run: node tools/licenses/generate.mjs target/licenses/THIRD-PARTY-LICENSES.txt ${{ matrix.target }}
+      - uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # action-v1.0.1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
+          BR_GOOGLE_CLIENT_ID: ${{ secrets.BR_GOOGLE_CLIENT_ID }}
+          BR_GOOGLE_CLIENT_SECRET: ${{ secrets.BR_GOOGLE_CLIENT_SECRET }}
+          BR_DROPBOX_APP_KEY: ${{ secrets.BR_DROPBOX_APP_KEY }}
+          # Without FUSE, which the runner does not have.
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+        with:
+          projectPath: apps/desktop
+          # Making a disk image fails now and then on the Mac runners.
+          retryAttempts: 2
+          args: >-
+            --config src-tauri/tauri.installer.conf.json
+            --config src-tauri/tauri.release.conf.json
+            ${{ matrix.arguments }}
+          tagName: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+          releaseName: Better Record ${{ github.ref_name }}
+          releaseDraft: true
+      - name: Keep the installers
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.name }}
+          retention-days: 7
+          path: |
+            target/**/bundle/nsis/*.exe
+            target/**/bundle/deb/*.deb
+            target/**/bundle/rpm/*.rpm
+            target/**/bundle/appimage/*.AppImage
+            target/**/bundle/dmg/*.dmg

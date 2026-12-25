@@ -1,0 +1,171 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens. Every colour, size and radius used by the UI comes from
+ * here (Tailwind generates `bg-panel`, `text-fg-muted`, `rounded-xl`...).
+ * Near-black panels on a black window and one red accent, the
+ * logo's. A brighter red marks recording and the playhead.
+ */
+@theme {
+  /* Reset Tailwind's palette: only these colours exist. */
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  /* Surfaces, darkest first. `bg` is also the preview's surround. */
+  --color-bg: #000000;
+  --color-panel: #0f0b0c;
+  --color-raised: #1c1415;
+  --color-hover: #261a1c;
+  --color-active: #332225;
+
+  --color-line: #251a1c;
+  --color-line-strong: #46292d;
+
+  --color-fg: #f5f5f7;
+  --color-fg-muted: #b4b4bd;
+  --color-fg-subtle: #85858f;
+  --color-fg-faint: #5b5b64;
+
+  /* The accent: the main action, the selection, slider values. */
+  --color-accent: #d11f2d;
+  --color-accent-hover: #e32b3a;
+  --color-accent-soft: rgb(230 40 55 / 0.2);
+  --color-accent-text: #ff9a9f;
+  --color-brand-from: #f0303d;
+  --color-brand-to: #96101c;
+
+  /* Timeline blocks. */
+  --color-block-from: #8f101b;
+  --color-block-to: #d92a37;
+
+  --color-record: #f0444b;
+  --color-record-hover: #f65f65;
+
+  --color-danger: #ff6b70;
+  --color-warning: #f0ab2e;
+
+  --font-sans: "DM Sans Variable", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+
+  --text-2xs: 11px;
+  --text-2xs--line-height: 16px;
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 13px;
+  --text-sm--line-height: 20px;
+  --text-base: 15px;
+  --text-base--line-height: 22px;
+  --text-title: 22px;
+  --text-title--line-height: 28px;
+  --text-hero: 54px;
+  --text-hero--line-height: 60px;
+  --text-lead: 17px;
+  --text-lead--line-height: 26px;
+  --text-clock: 72px;
+  --text-clock--line-height: 80px;
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 20px;
+  --radius-card: 28px;
+
+  --shadow-card: 0 24px 60px -20px rgb(0 0 0 / 0.7);
+  --shadow-pill: 0 2px 10px rgb(0 0 0 / 0.35);
+
+  --spacing-titlebar: 64px;
+  --spacing-sidebar: 220px;
+  --spacing-rail: 64px;
+  --spacing-panel: 316px;
+  --spacing-transport: 64px;
+  --spacing-timeline: 168px;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    overflow: hidden;
+    background: var(--color-bg);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+    cursor: default;
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(255 255 255 / 0.45);
+    outline-offset: 1px;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  /* A thin bar inside a transparent margin, clear of rounded corners. */
+  ::-webkit-scrollbar-track {
+    margin-block: 20px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 4px;
+    background: var(--color-line-strong) padding-box;
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * A native range input: a thick track filled up to a white pill. `--fraction`
+ * (0 to 1) follows the thumb's centre, which stays inside the track.
+ */
+@utility slider {
+  --thumb: 26px;
+  appearance: none;
+  width: 100%;
+  height: 20px;
+  margin: 0;
+  border-radius: 10px;
+  background: linear-gradient(var(--color-accent), var(--color-accent)) left / calc(
+      var(--thumb) / 2 + var(--fraction, 0) * (100% - var(--thumb))
+    )
+    100% no-repeat var(--color-raised);
+  cursor: pointer;
+
+  &::-webkit-slider-thumb {
+    appearance: none;
+    width: var(--thumb);
+    height: 20px;
+    border: 2px solid var(--color-accent);
+    border-radius: 10px;
+    background: #fff;
+  }
+}
+
+/* The same, thin, for toolbars. */
+@utility slider-thin {
+  --thumb: 14px;
+  height: 4px;
+
+  &::-webkit-slider-thumb {
+    height: 14px;
+    border: none;
+    border-radius: 7px;
+  }
+}

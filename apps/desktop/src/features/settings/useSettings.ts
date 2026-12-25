@@ -1,0 +1,94 @@
+import { useCallback, useState } from "react";
+
+import type { ExportFrameRate, ExportResolution } from "../../ipc";
+
+export type Values = {
+  animations: boolean;
+  /** Seconds counted down before a recording starts. */
+  countdown: "0" | "3" | "5" | "10";
+  /** Images recorded per second. */
+  recordingRate: ExportFrameRate;
+  /** The app leaves the screen while it records. */
+  minimize: boolean;
+  /** With several displays, the recording goes to the one where the pointer is. */
+  followPointer: boolean;
+  /** The mouse draws on the recording while Ctrl and Alt are held. */
+  drawing: boolean;
+  /** Look for a new version of the app when it starts. */
+  updates: boolean;
+  automaticZooms: boolean;
+  /** Open the editor when a recording ends. */
+  openEditor: boolean;
+  exportResolution: ExportResolution;
+  exportRate: ExportFrameRate;
+  /** The tutorial was seen, or skipped. */
+  toured: boolean;
+};
+
+const defaults: Values = {
+  animations: true,
+  countdown: "3",
+  recordingRate: "fps60",
+  minimize: true,
+  followPointer: false,
+  drawing: false,
+  updates: true,
+  automaticZooms: true,
+  openEditor: true,
+  exportResolution: "hd",
+  exportRate: "fps60",
+  toured: false,
+};
+
+/** What each setting may be; anything else saved is ignored. */
+const allowed: { readonly [K in keyof Values]: readonly Values[K][] } = {
+  animations: [true, false],
+  countdown: ["0", "3", "5", "10"],
+  recordingRate: ["fps30", "fps60"],
+  minimize: [true, false],
+  followPointer: [true, false],
+  drawing: [true, false],
+  updates: [true, false],
+  automaticZooms: [true, false],
+  openEditor: [true, false],
+  exportResolution: ["hd", "uhd"],
+  exportRate: ["fps30", "fps60"],
+  toured: [true, false],
+};
+
+const text = (value: string | boolean) => (value === true ? "on" : value === false ? "off" : value);
+
+function read<K extends keyof Values>(key: K, saved: string | null): Values[K] {
+  // The countdown used to be on or off.
+  const value = key === "countdown" && saved === "off" ? "0" : saved;
+  return allowed[key].find((v) => text(v) === value) ?? defaults[key];
+}
+
+export function readSettings(get: (key: string) => string | null): Values {
+  return {
+    animations: read("animations", get("animations")),
+    countdown: read("countdown", get("countdown")),
+    recordingRate: read("recordingRate", get("recordingRate")),
+    minimize: read("minimize", get("minimize")),
+    followPointer: read("followPointer", get("followPointer")),
+    drawing: read("drawing", get("drawing")),
+    updates: read("updates", get("updates")),
+    automaticZooms: read("automaticZooms", get("automaticZooms")),
+    openEditor: read("openEditor", get("openEditor")),
+    exportResolution: read("exportResolution", get("exportResolution")),
+    exportRate: read("exportRate", get("exportRate")),
+    toured: read("toured", get("toured")),
+  };
+}
+
+export type Settings = Values & { set: <K extends keyof Values>(key: K, value: Values[K]) => void };
+
+/** Preferences of this computer, kept by the web view. */
+export function useSettings(): Settings {
+  const [values, setValues] = useState(() => readSettings((key) => localStorage.getItem(key)));
+  const set = useCallback(<K extends keyof Values>(key: K, value: Values[K]) => {
+    localStorage.setItem(key, text(value));
+    setValues((v) => ({ ...v, [key]: value }));
+  }, []);
+  return { ...values, set };
+}

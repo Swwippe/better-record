@@ -1,0 +1,6 @@
+# How whisper.cpp is built (`br-speech`): for any recent processor, not for
+# the one it is built on. Building it needs CMake and libclang.
+[env]
+GGML_NATIVE = "OFF"
+# Read by whisper.cpp's build: turns the optimisation on (see the file).
+CMAKE_PROJECT_INCLUDE = { value = "crates/br-speech/release.cmake", relative = true }

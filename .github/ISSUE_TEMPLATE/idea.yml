@@ -1,0 +1,11 @@
+name: Suggest an idea
+description: Something the app could do. English or French, as you like.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to do?
+      description: What for, and how you manage today.
+    validations:
+      required: true

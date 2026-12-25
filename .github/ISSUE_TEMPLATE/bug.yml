@@ -1,0 +1,49 @@
+name: Report a bug
+description: Something does not work as it should. English or French, as you like.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping. This page is public: leave out anything private, in the text and in the pictures.
+        Cette page est publique : n'y mets rien de privé. Tu peux écrire en français.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: And what did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it too?
+      description: What you did, step by step. A picture or a video helps a lot.
+  - type: input
+    id: system
+    attributes:
+      label: System
+      placeholder: Windows, Linux or macOS
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of the app
+      description: In the settings, under About.
+    validations:
+      required: true
+  - type: input
+    id: computer
+    attributes:
+      label: Computer
+      description: Version of the system and graphics card, if you know them.
+      placeholder: Windows 11, NVIDIA RTX 3060
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: >-
+        If the app failed: Settings, About, "Show logs", then paste the last lines of better-record.log.
+        They can hold names of your folders and recordings: read them first.
+      render: text

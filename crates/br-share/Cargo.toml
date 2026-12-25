@@ -1,0 +1,26 @@
+[package]
+name = "br-share"
+description = "Sends a video to the user's own Google Drive or Dropbox and makes a link to it"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+base64 = { workspace = true }
+br-core = { workspace = true }
+getrandom = { workspace = true }
+serde_json = { workspace = true }
+rustls = { workspace = true }
+sha2 = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+ureq = { workspace = true }
+url = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+
+[lints]
+workspace = true

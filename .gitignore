@@ -1,0 +1,13 @@
+/target/
+**/target/
+**/node_modules/
+**/dist/
+**/src-tauri/gen/
+*.brec/
+.DS_Store
+sharing.env
+.wrangler/
+node_modules/
+target/
+dist/
+*.key

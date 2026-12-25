@@ -1,0 +1,91 @@
+[package]
+name = "br-desktop"
+description = "Better Record desktop app: Tauri shell, native GPU preview, recording controls"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "br_desktop"
+path = "src/lib.rs"
+
+[[bin]]
+name = "better-record"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { workspace = true }
+
+[dependencies]
+br-audio = { workspace = true }
+br-capture = { workspace = true }
+br-codec = { workspace = true }
+br-core = { workspace = true }
+br-engine = { workspace = true }
+br-gpu = { workspace = true }
+br-input = { workspace = true }
+br-platform = { workspace = true }
+br-project = { workspace = true }
+br-render = { workspace = true }
+br-share = { workspace = true }
+br-privacy = { workspace = true }
+br-speech = { workspace = true }
+keyring = { workspace = true }
+open = { workspace = true }
+png = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+specta = { workspace = true }
+specta-typescript = { workspace = true }
+# Only does something on macOS (rounded windows), but is checked everywhere.
+tauri = { workspace = true, features = ["macos-private-api"] }
+tauri-plugin-dialog = { workspace = true }
+tauri-plugin-global-shortcut = { workspace = true }
+tauri-plugin-single-instance = { workspace = true }
+tauri-plugin-updater = { workspace = true }
+tauri-specta = { workspace = true }
+thiserror = { workspace = true }
+time = { workspace = true, features = ["macros", "local-offset"] }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+
+[target.'cfg(windows)'.dependencies]
+raw-window-handle = { workspace = true }
+webview2-com = { workspace = true }
+windows = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Gdi",
+    "Win32_System_LibraryLoader",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+tauri = { workspace = true, features = ["tray-icon"] }
+gtk = { workspace = true }
+raw-window-handle = { workspace = true }
+x11rb = { workspace = true, features = ["allow-unsafe-code"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+dispatch2 = { workspace = true }
+objc2 = { workspace = true }
+objc2-app-kit = { workspace = true, features = ["NSResponder", "NSView", "NSWindow", "objc2-quartz-core"] }
+objc2-foundation = { workspace = true, features = ["NSFileManager", "NSURL"] }
+objc2-quartz-core = { workspace = true }
+
+[dev-dependencies]
+br-mux = { workspace = true }
+tempfile = { workspace = true }
+
+[target.'cfg(windows)'.dev-dependencies]
+windows = { workspace = true, features = [
+    "Win32_Graphics_Direct3D11",
+    "Win32_Graphics_Dxgi_Common",
+] }
+
+[lints]
+workspace = true

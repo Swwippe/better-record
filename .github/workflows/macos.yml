@@ -1,0 +1,164 @@
+name: macOS tests
+
+# Runs the test suite on real macOS hardware. Kept out of the main CI because
+# macOS runners can queue for a long time; macOS code is still linted on every
+# push by the cross-check job in ci.yml.
+on:
+  schedule:
+    - cron: "0 3 * * *" # nightly, 03:00 UTC
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: The Mac to use. Apple Silicon ones are often all taken.
+        type: choice
+        options: [macos-latest, macos-15-intel]
+        default: macos-latest
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  # No debug info in CI: faster builds and links, smaller caches.
+  CARGO_PROFILE_DEV_DEBUG: 0
+  CARGO_PROFILE_TEST_DEBUG: 0
+
+jobs:
+  test:
+    name: clippy + test (${{ inputs.runner || 'macos-latest' }})
+    runs-on: ${{ inputs.runner || 'macos-latest' }}
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install toolchain from rust-toolchain.toml
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Tests
+        timeout-minutes: 35
+        run: cargo test --workspace --all-targets --locked --no-fail-fast
+      # GitHub lets programs of its macOS runners record their (virtual) screen.
+      - name: Record the display
+        if: ${{ !cancelled() }}
+        env:
+          BR_TEST_MACOS: "1"
+        run: cargo test -p br-cli --test record_macos --locked -- --nocapture --test-threads 1
+      - name: What encoding costs
+        if: ${{ !cancelled() }}
+        run: cargo test --release -p br-codec --test videotoolbox --locked -- --ignored --nocapture
+      # Read "maximum resident set size", and the user and sys times.
+      - name: What recording costs
+        if: ${{ !cancelled() }}
+        run: |
+          cargo build --release -p br-cli --locked
+          /usr/bin/time -l target/release/br record --duration 10 --system-audio --out "$RUNNER_TEMP/cost.brec"
+      - name: Doc tests
+        run: cargo test --workspace --doc --locked
+
+  # Apart from the tests, to run at the same time.
+  app:
+    name: app (${{ inputs.runner || 'macos-latest' }})
+    runs-on: ${{ inputs.runner || 'macos-latest' }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install toolchain from rust-toolchain.toml
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "25"
+      - name: Build the app
+        run: |
+          npm install --global pnpm@10.33.2
+          pnpm --dir apps/desktop install --frozen-lockfile
+          node tools/licenses/generate.mjs target/licenses/THIRD-PARTY-LICENSES.txt
+          # Making the disk image fails now and then: "hdiutil: Resource busy".
+          for try in 1 2 3; do
+            pnpm --dir apps/desktop tauri build --config src-tauri/tauri.installer.conf.json --bundles app,dmg && exit 0
+            sleep 10
+          done
+          exit 1
+      # The runner's screen is virtual, with nothing on it but the app. The
+      # pictures are looked at by hand. Started from the shell, the app has the
+      # shell's right to record the screen, which nobody is there to give.
+      - name: Use the app
+        if: ${{ !cancelled() }}
+        run: |
+          # Machines come with several display sizes; the places below are for one.
+          swift .github/display.swift 1920 1080
+          brew install --quiet cliclick
+          mkdir -p shots
+          ("target/release/bundle/macos/Better Record.app/Contents/MacOS/better-record" > app.log 2>&1 &)
+          sleep 10
+          osascript -e 'tell application "System Events" to tell process "better-record" to set position of window 1 to {0, 30}' || true
+          n=0
+          shot() { n=$((n+1)); screencapture -x "shots/$(printf %02d $n)-$1.png"; }
+          key() { osascript -e "tell application \"System Events\" to $1"; }
+          cliclick c:600,820; sleep 1; shot tutorial
+          cliclick c:389,733; sleep 2; shot library
+          cliclick c:626,571; sleep 5; shot new-recording
+          cliclick c:266,823; sleep 1; shot drawing-on
+          cliclick c:1065,823; sleep 1.5; shot countdown
+          printf 'Name: Jane Doe\nE-mail: jane.doe@example.com\nPhone: 06 12 34 56 78\nCard: 4242 4242 4242 4242\nPassword: hunter2-blue\n' > "$RUNNER_TEMP/customer.txt"
+          sleep 5; open -a TextEdit "$RUNNER_TEMP/customer.txt"; sleep 4
+          # A click beside it, on the wallpaper, would hide every window.
+          osascript -e 'tell application "System Events" to tell process "TextEdit" to set position of window 1 to {300, 150}'
+          sleep 1; cliclick c:500,400; sleep 3; shot recording
+          # A line with Ctrl and Alt held, seen on the screen.
+          cliclick m:850,250 kd:ctrl,alt
+          for i in $(seq 0 20); do cliclick "m:$((850 + i * 20)),$((250 + i * 12))"; done
+          shot drawn
+          cliclick ku:ctrl,alt; sleep 4; shot line-gone
+          # The bar hides from every capture: pause, resume, stop.
+          cliclick c:1006,982; sleep 2; cliclick c:1006,982; sleep 2; cliclick c:1050,982; sleep 7; shot stopped
+          cliclick c:300,45; sleep 1
+          cliclick c:870,690; sleep 2; shot playing
+          # The runner's only sound device is also a microphone, so macOS asks
+          # for it as soon as anything plays: "Don't Allow".
+          cliclick c:900,394; sleep 1
+          cliclick c:308,260; sleep 2; shot background
+          key 'keystroke "z" using command down'; sleep 2; shot undone
+          # Where the button is with and without a notice above: one of them.
+          cliclick c:1076,131; sleep 1; cliclick c:1076,161; sleep 2; shot screen-only
+          key 'keystroke "e" using command down'; sleep 2; shot export
+          # Where the button is with and without a notice above.
+          cliclick c:220,391; sleep 1; cliclick c:220,346; sleep 4; shot where-to-save
+          key 'key code 36'; sleep 60; shot exported
+          # Closes the notice, if any, then looks for private information.
+          cliclick c:1321,110; sleep 1; cliclick c:32,348; sleep 1; shot blur
+          cliclick c:222,276
+          # Slow without a real graphics card.
+          for i in $(seq 48); do
+            sleep 5
+            grep -rqs "private texts in" "$HOME/Library/Logs" && break
+          done
+          sleep 2; shot private
+          cp "$HOME/Movies/"*.mp4 "$HOME/Movies/"*/*.mp4 shots/ 2> /dev/null || true
+          find "$HOME/Movies" -name "*.mp4" -size +0 -exec ls -l {} +
+          ps -o rss=,time=,comm= -p "$(pgrep -x better-record)"
+          cat "$HOME/Library/Logs/Better Record/"*.log || find "$HOME/Library" -name "better-record.log" -exec cat {} +
+      - name: Subtitles of a voice
+        if: ${{ !cancelled() }}
+        run: |
+          say -o "$RUNNER_TEMP/said.wav" --data-format=LEI16@48000 "The recorder follows the mouse and the keyboard."
+          # The app only reads the plain header that it writes itself.
+          python3 -c 'import sys, wave; a = wave.open(sys.argv[1]); b = wave.open(sys.argv[2], "wb"); b.setparams(a.getparams()); b.writeframes(a.readframes(a.getnframes()))' "$RUNNER_TEMP/said.wav" "$RUNNER_TEMP/voice.wav"
+          curl -sfL -o "$RUNNER_TEMP/model.bin" https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base-q5_1.bin
+          BR_TEST_SPEECH_MODEL="$RUNNER_TEMP/model.bin" BR_TEST_SPEECH_WAV="$RUNNER_TEMP/voice.wav" BR_TEST_SPEECH_TEXT="mouse keyboard" \
+            cargo test -p br-speech --release --locked -- --ignored --nocapture
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: macOS app
+          retention-days: 7
+          path: |
+            shots/*.png
+            shots/*.mp4
+            target/release/bundle/dmg/*.dmg

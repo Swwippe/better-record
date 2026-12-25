@@ -1,0 +1,174 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "apps/desktop/src-tauri"]
+# Spikes are throwaway experiments with their own lockfiles.
+exclude = ["spikes"]
+
+[workspace.package]
+version = "0.1.2"
+edition = "2024"
+rust-version = "1.96"
+license = "MIT OR Apache-2.0"
+publish = false
+
+# Every third-party version is pinned here (see docs/adr/0001-dependency-baseline.md).
+# Member crates use `dep = { workspace = true }`.
+[workspace.dependencies]
+# Internal
+br-core = { path = "crates/br-core" }
+br-platform = { path = "crates/br-platform" }
+br-project = { path = "crates/br-project" }
+br-capture = { path = "crates/br-capture" }
+br-input = { path = "crates/br-input" }
+br-codec = { path = "crates/br-codec" }
+br-mux = { path = "crates/br-mux" }
+br-audio = { path = "crates/br-audio" }
+br-gpu = { path = "crates/br-gpu" }
+br-render = { path = "crates/br-render" }
+br-engine = { path = "crates/br-engine" }
+br-privacy = { path = "crates/br-privacy" }
+br-share = { path = "crates/br-share" }
+br-speech = { path = "crates/br-speech" }
+
+# Foundations
+thiserror = "2.0.21"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0"
+uuid = { version = "1.29.3", features = ["v7", "serde"] }
+tracing = "0.1"
+sha2 = "0.11"
+base64 = "0.23.1"
+getrandom = "0.4.4"
+keyring = "4.2.0"
+open = "5.4.5"
+url = "2.5.9"
+# Encryption by ring, like the updater: one library instead of two.
+ureq = { version = "3.6", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
+rustls = { version = "0.23.49", default-features = false, features = ["ring", "std", "tls12"] }
+whisper-rs = "0.16.0"
+# Reads the text of pictures on Linux.
+ocrs = { version = "0.14.0", default-features = false, features = ["rten"] }
+rten = { version = "0.28.0", default-features = false, features = ["rten_format"] }
+rten-imageproc = "0.28.0"
+rten-tensor = "0.28.0"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+clap = { version = "4.6.10", features = ["derive"] }
+ctrlc = "3.5.4"
+libc = "0.2.192"
+# Never "source": Cisco's patent licence only covers its own builds (ADR 0021).
+openh264 = { version = "0.9.10", default-features = false, features = ["libloading"] }
+openh264-sys2 = { version = "0.9.10", default-features = false, features = ["libloading"] }
+bzip2 = "0.6.1"
+oxideav-aac = "0.2.0"
+pulseaudio = "0.3.2"
+block2 = "0.6.2"
+dispatch2 = "0.3.1"
+gtk = "0.19.0"
+objc2 = "0.6.5"
+objc2-application-services = { version = "0.3.2", default-features = false, features = ["std", "HIServices", "AXError", "AXUIElement", "AXValue", "libc"] }
+objc2-av-foundation = { version = "0.3.2", default-features = false, features = ["std", "AVCaptureDevice", "AVCaptureInput", "AVCaptureOutput", "AVCaptureOutputBase", "AVCaptureSession", "AVCaptureSessionPreset", "AVCaptureVideoDataOutput", "AVMediaFormat", "block2", "dispatch2", "objc2-core-media", "objc2-core-video"] }
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSCursor", "NSGraphicsContext", "NSImage", "NSImageRep", "objc2-core-foundation", "objc2-core-graphics"] }
+objc2-audio-toolbox = { version = "0.3.2", default-features = false, features = ["std", "AudioQueue", "objc2-core-audio-types", "objc2-core-foundation"] }
+objc2-core-audio = { version = "0.3.2", default-features = false, features = ["std", "AudioHardware", "HostTime", "objc2", "objc2-core-audio-types"] }
+objc2-core-audio-types = { version = "0.3.2", default-features = false, features = ["std", "CoreAudioBaseTypes", "bitflags", "objc2"] }
+objc2-core-foundation = "0.3.2"
+objc2-core-graphics = "0.3.2"
+objc2-core-media = { version = "0.3.2", default-features = false, features = ["std", "CMAttachment", "CMBase", "CMBlockBuffer", "CMFormatDescription", "CMSampleBuffer", "CMSync", "CMTime", "objc2", "objc2-core-audio-types", "objc2-core-video"] }
+objc2-core-video = { version = "0.3.2", default-features = false, features = ["std", "CVBase", "CVBuffer", "CVImageBuffer", "CVPixelBuffer", "CVReturn", "objc2"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSDictionary", "NSGeometry", "NSEnumerator", "NSError", "NSObject", "NSString"] }
+objc2-quartz-core = { version = "0.3.2", default-features = false, features = ["std", "CALayer", "CAMetalLayer", "CAShapeLayer", "objc2-core-foundation", "objc2-core-graphics"] }
+objc2-screen-capture-kit = { version = "0.3.2", default-features = false, features = ["std", "SCScreenshotManager", "SCShareableContent", "SCStream", "block2", "dispatch2", "libc", "objc2-core-foundation", "objc2-core-graphics", "objc2-core-media"] }
+objc2-video-toolbox = { version = "0.3.2", default-features = false, features = ["std", "VTCompressionProperties", "VTCompressionSession", "VTDecompressionProperties", "VTDecompressionSession", "VTErrors", "VTPixelTransferProperties", "VTSession", "VTVideoEncoderList", "block2", "objc2", "objc2-core-media", "objc2-core-video"] }
+objc2-vision = { version = "0.3.2", default-features = false, features = ["std", "VNObservation", "VNRecognizeTextRequest", "VNRequest", "VNRequestHandler", "VNTypes", "objc2-core-foundation", "objc2-core-graphics"] }
+# PipeWire carries the screen of a Wayland desktop, zbus asks the desktop for it.
+pipewire = "0.10.1"
+v4l = "0.14.0"
+xcursor = "0.3.12"
+zbus = "5.19.0"
+x11rb = { version = "0.14.0", features = ["composite", "damage", "randr", "resource_manager", "screensaver", "shm", "xfixes", "xinput"] }
+time = { version = "0.3.55", features = ["serde", "formatting", "parsing"] }
+tempfile = "3.27.0"
+png = "0.18.1"
+zune-jpeg = "0.5.17"
+cosmic-text = "0.19.0"
+
+# App shell (ADR 0001). tauri-specta and specta are pre-releases: exact pins.
+tauri = { version = "2.13.1", features = [] }
+tauri-build = { version = "2.8.1", features = [] }
+tauri-plugin-dialog = "2.9.0"
+tauri-plugin-global-shortcut = "2.4.1"
+tauri-plugin-updater = "2.14.1"
+tauri-plugin-single-instance = "2.5.5"
+webview2-com = "0.39.1"
+tauri-specta = { version = "=2.0.0-rc.30", features = ["derive", "typescript"] }
+specta = { version = "=2.0.0-rc.29", features = ["derive"] }
+specta-typescript = "0.0.16"
+
+# GPU
+wgpu = "31.0.1"
+pollster = "1.0.3"
+raw-window-handle = "0.6.2"
+
+# Windows. Must stay on the 0.62 line shared by wgpu-hal, tauri and windows-capture.
+windows = "0.62.2"
+windows-core = "0.62.2"
+windows-capture = "2.0.1"
+
+# macOS
+screencapturekit = "12.0.2"
+videotoolbox = "0.23.0"
+
+# Audio
+rtrb = "0.4.1"
+nnnoiseless = { version = "0.5.2", default-features = false }
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+unused_must_use = "deny"
+missing_debug_implementations = "warn"
+rust_2018_idioms = { level = "warn", priority = -1 }
+unreachable_pub = "warn"
+
+[workspace.lints.clippy]
+# Every `unsafe` block states why it is sound, one operation at a time.
+undocumented_unsafe_blocks = "deny"
+multiple_unsafe_ops_per_block = "deny"
+# Libraries report errors instead of panicking or printing.
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+print_stdout = "warn"
+print_stderr = "warn"
+dbg_macro = "deny"
+todo = "deny"
+unimplemented = "deny"
+# Numeric conversions are a common source of HiDPI and timestamp bugs.
+cast_lossless = "warn"
+cast_possible_wrap = "warn"
+cast_sign_loss = "warn"
+# Hygiene
+semicolon_if_nothing_returned = "warn"
+redundant_closure_for_method_calls = "warn"
+inefficient_to_string = "warn"
+manual_let_else = "warn"
+needless_pass_by_value = "warn"
+large_types_passed_by_value = "warn"
+mem_forget = "deny"
+exit = "warn"
+
+[profile.dev.package."*"]
+# Keep GPU and codec dependencies fast in debug builds.
+opt-level = 2
+
+# Mixes and plays in real time, also in debug builds.
+[profile.dev.package.br-audio]
+opt-level = 2
+
+# Converts the pictures of virtual cameras.
+[profile.dev.package.br-codec]
+opt-level = 2
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "debuginfo"

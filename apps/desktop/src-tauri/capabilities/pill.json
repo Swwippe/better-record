@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "pill",
+  "description": "The controls over a recording: core IPC and events, and moving the window.",
+  "windows": ["pill"],
+  "permissions": ["core:default", "core:window:allow-start-dragging"]
+}
