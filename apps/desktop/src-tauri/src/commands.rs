@@ -34,6 +34,12 @@ async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Result<T, AppError> + S
         .map_err(|e| AppError::internal(e.to_string()))?
 }
 
+/// Turns the background replay on (2, 4, 5 or 10 minutes) or off (0).
+#[tauri::command]
+pub async fn set_background_replay(app: AppHandle, minutes: u8) -> Result<bool, AppError> {
+    blocking(move || app.state::<crate::recording::Background>().set(&app, minutes)).await
+}
+
 /// Displays and capturable windows.
 #[tauri::command]
 pub async fn list_sources() -> Result<Sources, AppError> {
@@ -86,6 +92,8 @@ pub async fn start_recording(
     blocking(move || {
         // Its GPU device and its decoder would work beside the recording.
         app.state::<Viewport>().shared().close();
+        // One capture at a time.
+        app.state::<crate::recording::Background>().stop();
         let Some(target) = crate::sources::choose(&source)? else {
             return Ok(None);
         };

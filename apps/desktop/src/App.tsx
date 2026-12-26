@@ -81,6 +81,17 @@ export function App() {
   });
   const { status, start, clearError } = recorder;
   const { close } = project;
+  // Instant replay runs by itself whenever nothing is being recorded.
+  const [replayOn, setReplayOn] = useState(false);
+  const replayMinutes = status === "idle" ? Number(settings.replay) : 0;
+  useEffect(() => {
+    call(commands.setBackgroundReplay(replayMinutes))
+      .then(setReplayOn)
+      .catch((e: unknown) => {
+        setReplayOn(false);
+        setNotice(describe(e));
+      });
+  }, [replayMinutes]);
   useEvent(events.recordShortcutPressed, () => {
     if (status !== "idle") return;
     currentChoice()
@@ -231,6 +242,11 @@ export function App() {
     <MotionConfig reducedMotion={settings.animations ? "user" : "always"}>
       <div className="relative flex h-full flex-col">
         <Titlebar center={<TopNav page={view} onNavigate={setView} recorder={recorder} />}>
+          {replayOn && (
+            <span className="pointer-events-none fixed bottom-3 left-3 z-50 rounded-full bg-accent px-3 py-1 text-xs font-bold text-white">
+              ● REPLAY ON · Alt+F10
+            </span>
+          )}
           <Logo size={30} />
         </Titlebar>
         {notice && (

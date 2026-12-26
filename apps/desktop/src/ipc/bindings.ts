@@ -25,6 +25,8 @@ export const commands = {
 	 * was cancelled.
 	 */
 	startRecording: (source: SourceRef, sound: SoundSources, webcam: string | null, options: RecordingOptions, labels: ControlLabels, _options?: InvokeOptions) => typedError<RecordingStarted | null, AppError>(__TAURI_INVOKE("start_recording", { source, sound, webcam, options, labels }, _options)),
+	/** Turns the background replay on (2, 4, 5 or 10 minutes) or off (0). */
+	setBackgroundReplay: (minutes: number, options?: InvokeOptions) => typedError<boolean, AppError>(__TAURI_INVOKE("set_background_replay", { minutes }, options)),
 	cancelCountdown: (options?: InvokeOptions) => __TAURI_INVOKE<void>("cancel_countdown", undefined, options),
 	/** Stops the recording. `RecordingFinished` is also emitted. */
 	stopRecording: (options?: InvokeOptions) => typedError<RecordingFinished_Serialize, AppError>(__TAURI_INVOKE("stop_recording", undefined, options)),

@@ -17,6 +17,7 @@ use crate::dto::{
 pub fn builder() -> Builder<tauri::Wry> {
     Builder::<tauri::Wry>::new()
         .commands(collect_commands![
+            commands::set_background_replay,
             commands::list_sources,
             commands::source_preview,
             commands::list_microphones,

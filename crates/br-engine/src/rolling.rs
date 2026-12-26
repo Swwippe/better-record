@@ -42,6 +42,8 @@ pub(crate) struct RollingVideo {
     tracks: Tracks,
     style: AudioStyle,
     clips: u32,
+    /// Where clips go; beside the recording if not set.
+    clips_folder: Option<PathBuf>,
 }
 
 impl RollingVideo {
@@ -57,6 +59,7 @@ impl RollingVideo {
             tracks,
             style,
             clips: 0,
+            clips_folder: None,
         }
     }
 
@@ -68,6 +71,9 @@ impl RollingVideo {
             .is_some_and(|(_, _, start)| now - start >= PIECE_NANOS);
         // Only a keyframe can start a file.
         let wanted = packet.keyframe && self.current.is_some() && CLIP_WANTED.swap(false, Ordering::AcqRel);
+        if wanted {
+            tracing::info!("replay: saving a clip");
+        }
         if wanted || (packet.keyframe && full) {
             self.close(now)?;
         }
@@ -80,6 +86,7 @@ impl RollingVideo {
             }
             let path = self.folder.join(format!("replay-{:06}.mp4", self.next));
             self.next += 1;
+            tracing::info!("replay: piece {} started", self.next);
             self.current = Some((VideoFile::new(path.clone(), self.fps), path, now));
         }
         if let Some((file, _, _)) = self.current.as_mut() {
@@ -93,7 +100,17 @@ impl RollingVideo {
     /// thread so that the capture never waits.
     fn clip_in_background(&mut self, end: i64) -> Result<(), EngineError> {
         self.clips += 1;
-        let out = self.folder.with_file_name(format!("clip-{:03}.mp4", self.clips));
+        let out = match &self.clips_folder {
+            Some(folder) => {
+                std::fs::create_dir_all(folder).map_err(|e| EngineError::io(folder, e))?;
+                // Named by the time, so that no earlier clip is written over.
+                let seconds = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map_or(0, |d| d.as_secs());
+                folder.join(format!("clip-{seconds}.mp4"))
+            }
+            None => self.folder.with_file_name(format!("clip-{:03}.mp4", self.clips)),
+        };
         // Links of its own: the originals go on being deleted as they age.
         let own = self.folder.with_file_name(format!("clip-pieces-{:03}", self.clips));
         std::fs::create_dir_all(&own).map_err(|e| EngineError::io(&own, e))?;
@@ -154,6 +171,7 @@ pub(crate) fn start(
     fps: u32,
     tracks: Tracks,
     style: AudioStyle,
+    clips_folder: Option<PathBuf>,
 ) -> Option<RollingVideo> {
     let buffer = ReplayBuffer::new(u64::from(minutes))?;
     let folder = bundle.join("replay-pieces");
@@ -164,7 +182,9 @@ pub(crate) fn start(
     tracing::info!("instant replay: keeping {minutes} minutes");
     // A press from before this recording does not count.
     CLIP_WANTED.store(false, Ordering::Release);
-    Some(RollingVideo::new(folder, fps, buffer, tracks, style))
+    let mut replay = RollingVideo::new(folder, fps, buffer, tracks, style);
+    replay.clips_folder = clips_folder;
+    Some(replay)
 }
 
 /// Gives a packet to the replay. A failure turns the replay off and leaves the

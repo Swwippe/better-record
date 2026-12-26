@@ -15,7 +15,7 @@ use br_codec::EncoderPreference;
 use br_core::{ErrorCode, MediaTime};
 use br_engine::session::{MicrophoneChoice, RecordingConfig, RecordingSession, SessionSummary, SoundConfig};
 use br_platform::KeepAwake;
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager};
 use tauri_specta::Event;
 
 use crate::dto::{
@@ -77,6 +77,7 @@ impl Recorder {
         }
         let session = RecordingSession::start(&RecordingConfig {
             replay_minutes: options.replay_minutes,
+            clips_only: None,
             bundle: bundle.clone(),
             target,
             follow_pointer: options.follow_pointer,
@@ -281,4 +282,76 @@ fn unique(dir: &Path, stem: &str) -> PathBuf {
         .map(|n| dir.join(format!("{stem} ({n}).brec")))
         .find(|p| !p.exists())
         .unwrap_or(first)
+}
+
+/// Instant replay with no recording: it watches the main display and keeps only
+/// the last minutes, until a clip is asked for.
+#[derive(Default)]
+pub struct Background(Mutex<Option<(u8, RecordingSession, PathBuf)>>);
+
+impl std::fmt::Debug for Background {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Background").finish_non_exhaustive()
+    }
+}
+
+impl Background {
+    /// Starts, changes or (for 0 minutes) stops it. Says whether it is on.
+    pub fn set(&self, app: &AppHandle, minutes: u8) -> Result<bool, AppError> {
+        let mut running = lock(&self.0);
+        if running.as_ref().is_some_and(|(current, ..)| *current == minutes) {
+            return Ok(true);
+        }
+        end(running.take());
+        if minutes == 0 || app.state::<Recorder>().is_recording() {
+            return Ok(false);
+        }
+        let displays = br_platform::list_displays().map_err(|e| AppError::internal(e.to_string()))?;
+        let display = displays
+            .iter()
+            .find(|d| d.is_primary)
+            .or_else(|| displays.first())
+            .ok_or_else(|| AppError::internal("no display".to_owned()))?;
+        let recordings = new_bundle_path(app)?;
+        let clips = recordings.with_file_name("Clips");
+        let bundle = std::env::temp_dir().join("better-record-replay.brec");
+        // Left by a run that did not close it.
+        let _ = std::fs::remove_dir_all(&bundle);
+        let session = RecordingSession::start(&RecordingConfig {
+            replay_minutes: minutes,
+            clips_only: Some(clips),
+            bundle: bundle.clone(),
+            target: CaptureTarget::Display(display.id.clone()),
+            follow_pointer: false,
+            drawing: false,
+            fps: 60,
+            encoder: EncoderPreference::HardwareFirst,
+            adapter: None,
+            webcam: None,
+            own_shortcut: crate::shortcut::chord(app),
+            sound: SoundConfig {
+                system: true,
+                microphone: Some(MicrophoneChoice::Default),
+            },
+            app_version: env!("CARGO_PKG_VERSION").to_owned(),
+        })?;
+        *running = Some((minutes, session, bundle));
+        Ok(true)
+    }
+
+    pub fn stop(&self) {
+        end(lock(&self.0).take());
+    }
+}
+
+/// Everything not clipped is thrown away.
+fn end(running: Option<(u8, RecordingSession, PathBuf)>) {
+    let Some((_, session, bundle)) = running else { return };
+    // There is no full video to finish, so what stopping says does not matter.
+    if let Err(e) = session.stop() {
+        tracing::debug!("closing the background replay: {e}");
+    }
+    if let Err(e) = std::fs::remove_dir_all(&bundle) {
+        tracing::warn!("could not remove the background replay: {e}");
+    }
 }

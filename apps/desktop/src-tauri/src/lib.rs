@@ -107,6 +107,7 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(recording::Recorder::default())
+        .manage(recording::Background::default())
         .manage(export::Exporter::default())
         .manage(captions::Captioner::default())
         .manage(privacy::Searcher::default())
