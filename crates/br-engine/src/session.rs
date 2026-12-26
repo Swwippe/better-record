@@ -409,6 +409,8 @@ impl RecordingSession {
             last: None,
             encoder,
             file: VideoFile::new(bundle.resolve(&seg.video), fps),
+            replay: crate::rolling::from_environment(bundle.root(), fps),
+            replay_out: bundle.root().join("replay.mp4"),
             stop: Arc::clone(&stop),
             pause: Arc::clone(&pause),
             progress: Arc::clone(&progress),
@@ -633,6 +635,8 @@ struct Pump {
     last: Option<MonoTime>,
     encoder: Encoder,
     file: VideoFile,
+    replay: Option<crate::rolling::RollingVideo>,
+    replay_out: std::path::PathBuf,
     stop: Arc<AtomicBool>,
     pause: Arc<SharedPause>,
     progress: Arc<SharedProgress>,
@@ -671,6 +675,8 @@ impl Pump {
             let packets: Vec<EncodedPacket> = self.encoder.packets().collect();
             for p in &packets {
                 write(&mut self.file, p, || backend::avcc(&self.encoder), &self.progress)?;
+                let avcc = p.keyframe.then(|| backend::avcc(&self.encoder)).flatten();
+                crate::rolling::feed(&mut self.replay, p, avcc);
             }
         }
 
@@ -683,6 +689,10 @@ impl Pump {
         let (rest, encoder) = self.encoder.finish()?;
         for p in &rest {
             write(&mut self.file, p, || None, &self.progress)?;
+            crate::rolling::feed(&mut self.replay, p, None);
+        }
+        if let Some(Err(e)) = self.replay.take().map(|r| r.save(&self.replay_out)) {
+            tracing::warn!("the replay clip was not saved: {e}");
         }
         let packets_before_keyframe = self.file.before_keyframe;
         // 4. Last fragment written and synced.

@@ -1,23 +1,34 @@
 //! Joins the pieces of a rolling recording into one clip.
 
+use std::fs::File;
+use std::io::BufWriter;
 use std::path::Path;
 
-use br_core::MediaTime;
+use crate::{MuxError, ProgressiveStats, ProgressiveWriter, VideoTrackConfig};
 
-use crate::timing::ticks_to_time;
-use crate::{Mp4Writer, MuxError, MuxStats, VideoSample, VideoTrackConfig};
+/// Units per second in the clip: fine enough for any frame rate, and ten
+/// minutes still fit in the 32 bits the index has.
+const TIMESCALE: u32 = 90_000;
 
-/// Writes the pictures of `pieces`, oldest first, into one file that starts at
-/// time zero. The pieces must come from one encoder and share one clock.
-/// `None` if there is nothing to join.
+/// Writes the pictures of `pieces`, oldest first, into one ordinary MP4 that
+/// players can seek in. The pieces must come from one encoder and share one
+/// clock. `None` if there is nothing to join.
 pub fn join<'a>(
     pieces: impl IntoIterator<Item = &'a Path>,
     out: &Path,
     fps: u32,
-) -> Result<Option<MuxStats>, MuxError> {
-    let mut writer = None;
+) -> Result<Option<ProgressiveStats>, MuxError> {
+    let pieces: Vec<&Path> = pieces.into_iter().collect();
+    let mut frames = 0;
+    for piece in &pieces {
+        frames += crate::read(piece)?.sample_count();
+    }
+    let usual = TIMESCALE / fps.max(1);
+    let mut writer: Option<ProgressiveWriter<BufWriter<File>>> = None;
+    // A frame is written once the next one says how long it was shown.
+    let mut held: Option<(Vec<u8>, bool, u64)> = None;
     let mut origin = 0;
-    for piece in pieces {
+    for piece in &pieces {
         let data = std::fs::read(piece)?;
         let info = crate::parse(&data)?;
         for sample in info.samples() {
@@ -34,18 +45,29 @@ pub fn join<'a>(
             }
             if writer.is_none() {
                 origin = sample.time;
-                writer = Some(Mp4Writer::create(out, &VideoTrackConfig::new(info.avcc.clone(), fps))?);
+                let mut track = VideoTrackConfig::new(info.avcc.clone(), fps);
+                track.timescale = TIMESCALE;
+                // Three times the room: frames of differing length need more index.
+                let room = u32::try_from(frames.saturating_mul(3)).unwrap_or(u32::MAX);
+                let file = BufWriter::new(File::create(out)?);
+                writer = Some(ProgressiveWriter::new(file, track, usual, room, None)?);
             }
-            let time: MediaTime = ticks_to_time(sample.time.saturating_sub(origin), info.timescale);
-            if let Some(writer) = writer.as_mut() {
-                writer.write(&VideoSample {
-                    pts: time,
-                    dts: time,
-                    keyframe: sample.keyframe,
-                    annex_b: &annex_b,
-                })?;
+            let ticks = u128::from(sample.time.saturating_sub(origin)) * u128::from(TIMESCALE)
+                / u128::from(info.timescale.max(1));
+            let time = u64::try_from(ticks).unwrap_or(u64::MAX);
+            if let (Some(writer), Some((previous, keyframe, start))) = (writer.as_mut(), held.take()) {
+                let shown = u32::try_from(time.saturating_sub(start)).unwrap_or(u32::MAX);
+                writer.write_timed(&previous, keyframe, shown)?;
             }
+            held = Some((annex_b, sample.keyframe, time));
         }
     }
-    writer.map(Mp4Writer::finish).transpose()
+    let Some(mut writer) = writer else { return Ok(None) };
+    if let Some((last, keyframe, _)) = held {
+        writer.write_timed(&last, keyframe, usual)?;
+    }
+    let (file, stats) = writer.finish()?;
+    let file = file.into_inner().map_err(std::io::IntoInnerError::into_error)?;
+    file.sync_all()?;
+    Ok(Some(stats))
 }

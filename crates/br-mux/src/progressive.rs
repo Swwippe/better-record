@@ -64,6 +64,8 @@ pub struct ProgressiveWriter<W: Write + Seek> {
     size: PhysicalSize,
     /// In units of the track's timescale.
     frame_duration: u32,
+    /// One per frame when they differ; empty when all are `frame_duration`.
+    durations: Vec<u32>,
     /// Where the room for the index starts, and its length.
     reserved: (u64, u64),
     media_start: u64,
@@ -119,6 +121,7 @@ impl<W: Write + Seek> ProgressiveWriter<W> {
             sets,
             size,
             frame_duration,
+            durations: Vec::new(),
             reserved: (start, room),
             media_start,
             position: media_start + MDAT_HEADER as u64,
@@ -166,6 +169,14 @@ impl<W: Write + Seek> ProgressiveWriter<W> {
         Ok(())
     }
 
+    /// Like [`write`](Self::write), for a frame shown for its own length of
+    /// time. Use it for every frame of a file, or for none.
+    pub fn write_timed(&mut self, annex_b: &[u8], keyframe: bool, duration: u32) -> Result<(), MuxError> {
+        self.write(annex_b, keyframe)?;
+        self.durations.push(duration);
+        Ok(())
+    }
+
     /// Adds the next AAC packet. Alternate with the video (about twice a
     /// second), so that players read both without jumping around.
     pub fn write_audio(&mut self, packet: &[u8]) -> Result<(), MuxError> {
@@ -198,7 +209,11 @@ impl<W: Write + Seek> ProgressiveWriter<W> {
     /// Writes the index and hands the output back.
     pub fn finish(mut self) -> Result<(W, ProgressiveStats), MuxError> {
         let frames = self.frames()?;
-        let duration = u64::from(frames) * u64::from(self.frame_duration);
+        let duration = if self.durations.is_empty() {
+            u64::from(frames) * u64::from(self.frame_duration)
+        } else {
+            self.durations.iter().map(|d| u64::from(*d)).sum()
+        };
         let write_audio = |o: &mut Vec<u8>| match &self.audio {
             Some(a) => write_trak(o, &a.track, a.sizes.len(), &|o| {
                 write_sizes_and_chunks(o, &a.sizes, &a.chunks)
@@ -256,9 +271,22 @@ impl<W: Write + Seek> ProgressiveWriter<W> {
 
     fn tables(&self, o: &mut Vec<u8>, frames: u32) -> Result<(), MuxError> {
         write_full_box(o, b"stts", 0, 0, |o| {
-            u32_be(o, 1);
-            u32_be(o, frames);
-            u32_be(o, self.frame_duration);
+            // Runs of frames of the same length.
+            let mut runs: Vec<(u32, u32)> = Vec::new();
+            for &d in &self.durations {
+                match runs.last_mut() {
+                    Some(run) if run.1 == d => run.0 += 1,
+                    _ => runs.push((1, d)),
+                }
+            }
+            if runs.is_empty() {
+                runs.push((frames, self.frame_duration));
+            }
+            u32_be(o, count(runs.len())?);
+            for (samples, d) in runs {
+                u32_be(o, samples);
+                u32_be(o, d);
+            }
             Ok(())
         })?;
         write_full_box(o, b"stss", 0, 0, |o| {

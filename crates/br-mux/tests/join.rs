@@ -32,9 +32,11 @@ fn joins_pieces_in_order_from_zero() {
     let out = dir.path().join("clip.mp4");
     br_mux::join(pieces.iter().map(|p| p.as_path()), &out, 10).unwrap().unwrap();
 
-    let clip = br_mux::read(&out).unwrap();
-    assert_eq!(clip.sample_count(), 30);
-    let times: Vec<i64> = clip.samples().map(|s| clip.time_of(s).as_nanos()).collect();
-    assert_eq!(times[0], 0);
-    assert_eq!(times[29], 2_900_000_000);
+    // An ordinary MP4: one index for the whole file, and no fragments.
+    let bytes = std::fs::read(&out).unwrap();
+    let has = |name: &[u8]| bytes.windows(4).any(|w| w == name);
+    assert!(has(b"moov") && !has(b"moof"));
+    // 30 frames of a tenth of a second: three seconds, in milliseconds in `mvhd`.
+    let at = bytes.windows(4).position(|w| w == b"mvhd").unwrap() + 20;
+    assert_eq!(u32::from_be_bytes(bytes[at..at + 4].try_into().unwrap()), 3_000);
 }
