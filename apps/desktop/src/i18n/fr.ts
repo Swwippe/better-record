@@ -280,6 +280,8 @@ const fr = {
   "Minimize while recording": "Réduire pendant l'enregistrement",
   "The app leaves the screen and comes back at the end": "L'app quitte l'écran et revient à la fin",
   "Automatic zooms": "Zooms automatiques",
+  "Instant replay": "Replay instantané",
+  "Also saves the end of each recording as its own clip": "Enregistre aussi la fin de chaque enregistrement dans un clip séparé",
   "On clicks and typing, in new recordings": "Sur les clics et la saisie, dans les nouveaux enregistrements",
   "Zoom on typing": "Zoom sur la saisie",
   "macOS asks for your permission": "macOS demande ton autorisation",

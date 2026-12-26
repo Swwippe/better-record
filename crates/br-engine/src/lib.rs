@@ -16,6 +16,7 @@ mod rolling;
 pub mod session;
 mod video_file;
 pub mod webcam;
+pub use rolling::save_clip_now;
 
 use std::path::{Path, PathBuf};
 

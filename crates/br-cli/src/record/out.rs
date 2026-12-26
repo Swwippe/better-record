@@ -138,6 +138,7 @@ fn target(args: &RecordArgs) -> Result<CaptureTarget, EngineError> {
 fn start(args: &RecordArgs, out: &Path) -> Result<RecordingSession, EngineError> {
     let target = target(args)?;
     RecordingSession::start(&RecordingConfig {
+        replay_minutes: 0,
         follow_pointer: args.follow_pointer,
         drawing: args.drawing,
         bundle: out.to_path_buf(),

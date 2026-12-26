@@ -63,11 +63,11 @@ export function useRecorder(onFinished: (finished: RecordingFinished) => void, o
     onFinished(f);
   });
 
-  const { countdown, frameRate, minimize, followPointer, drawing, automaticZooms } = options;
+  const { countdown, frameRate, replayMinutes, minimize, followPointer, drawing, automaticZooms } = options;
   const start = useCallback((source: SourceRef, sound: SoundSources, webcam: string | null) => {
     setStatus(countdown > 0 ? "counting" : "starting");
     setError(null);
-    call(commands.startRecording(source, sound, webcam, { countdown, frameRate, minimize, followPointer, drawing, automaticZooms }, { pause: t("Pause"), resume: t("Resume"), stop: t("Stop recording") }))
+    call(commands.startRecording(source, sound, webcam, { countdown, frameRate, replayMinutes, minimize, followPointer, drawing, automaticZooms }, { pause: t("Pause"), resume: t("Resume"), stop: t("Stop recording") }))
       .then((started) => {
         setElapsedMs(0);
         // Nothing started: the countdown was cancelled.
@@ -77,7 +77,7 @@ export function useRecorder(onFinished: (finished: RecordingFinished) => void, o
         setError(describe(e));
         setStatus("idle");
       });
-  }, [countdown, frameRate, minimize, followPointer, drawing, automaticZooms]);
+  }, [countdown, frameRate, replayMinutes, minimize, followPointer, drawing, automaticZooms]);
 
   const cancel = useCallback(() => {
     void commands.cancelCountdown();

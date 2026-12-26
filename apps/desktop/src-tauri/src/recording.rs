@@ -76,6 +76,7 @@ impl Recorder {
             ));
         }
         let session = RecordingSession::start(&RecordingConfig {
+            replay_minutes: options.replay_minutes,
             bundle: bundle.clone(),
             target,
             follow_pointer: options.follow_pointer,

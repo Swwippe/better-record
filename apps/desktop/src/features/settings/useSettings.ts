@@ -6,6 +6,8 @@ export type Values = {
   animations: boolean;
   /** Seconds counted down before a recording starts. */
   countdown: "0" | "3" | "5" | "10";
+  /** Minutes of each recording also saved as a replay clip; "0" for none. */
+  replay: "0" | "2" | "4" | "5" | "10";
   /** Images recorded per second. */
   recordingRate: ExportFrameRate;
   /** The app leaves the screen while it records. */
@@ -28,6 +30,7 @@ export type Values = {
 const defaults: Values = {
   animations: true,
   countdown: "3",
+  replay: "0",
   recordingRate: "fps60",
   minimize: true,
   followPointer: false,
@@ -44,6 +47,7 @@ const defaults: Values = {
 const allowed: { readonly [K in keyof Values]: readonly Values[K][] } = {
   animations: [true, false],
   countdown: ["0", "3", "5", "10"],
+  replay: ["0", "2", "4", "5", "10"],
   recordingRate: ["fps30", "fps60"],
   minimize: [true, false],
   followPointer: [true, false],
@@ -68,6 +72,7 @@ export function readSettings(get: (key: string) => string | null): Values {
   return {
     animations: read("animations", get("animations")),
     countdown: read("countdown", get("countdown")),
+    replay: read("replay", get("replay")),
     recordingRate: read("recordingRate", get("recordingRate")),
     minimize: read("minimize", get("minimize")),
     followPointer: read("followPointer", get("followPointer")),

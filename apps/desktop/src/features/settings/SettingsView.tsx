@@ -28,6 +28,13 @@ const countdowns = [
   { value: "5", label: "5 s" },
   { value: "10", label: "10 s" },
 ] as const;
+const replays = [
+  { value: "0", label: t("Off") },
+  { value: "2", label: "2 min" },
+  { value: "4", label: "4 min" },
+  { value: "5", label: "5 min" },
+  { value: "10", label: "10 min" },
+] as const;
 const rates = [
   { value: "fps30", label: "30" },
   { value: "fps60", label: "60" },
@@ -135,6 +142,9 @@ export function SettingsView({ settings, folder, onRevealFolder, onFolderChanged
           </Row>
           <Row icon="keyboard" title={t("Recording shortcut")} detail={t("Starts and stops a recording from any app")}>
             <ShortcutField onError={failed} />
+          </Row>
+          <Row icon="record" title={t("Instant replay")} detail={t("Also saves the end of each recording as its own clip")}>
+            <Choice label={t("Instant replay")} name="replay" options={replays} settings={settings} />
           </Row>
           <Row icon="record" title={t("Frame rate")} detail={t("Images recorded per second")}>
             <Choice label={t("Frame rate")} name="recordingRate" options={rates} settings={settings} />
@@ -300,7 +310,7 @@ function Switch({ label, name, settings }: { label: string; name: On; settings: 
   );
 }
 
-type Named = "countdown" | "recordingRate" | "exportResolution" | "exportRate";
+type Named = "countdown" | "replay" | "recordingRate" | "exportResolution" | "exportRate";
 
 function Choice<K extends Named>(props: {
   label: string;

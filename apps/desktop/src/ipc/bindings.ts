@@ -661,6 +661,8 @@ export type RecordingOptions = {
 	drawing: boolean,
 	/**  Zooms on the clicks and the typing are added when it ends. */
 	automaticZooms: boolean,
+	/**  Minutes kept as a replay clip; 0 for none. */
+	replayMinutes: number,
 };
 
 /**  Sent about four times a second while recording. */

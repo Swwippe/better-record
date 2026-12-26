@@ -73,6 +73,7 @@ export function App() {
   const recorder = useRecorder(onFinished, {
     countdown: Number(settings.countdown),
     frameRate: settings.recordingRate,
+    replayMinutes: Number(settings.replay),
     minimize: settings.minimize,
     followPointer: settings.followPointer,
     drawing: settings.drawing,

@@ -85,6 +85,15 @@ fn listen(app: &AppHandle, keys: &str) -> Result<(), AppError> {
         desktop::listen(app, &shortcut);
         return Ok(());
     }
+    // Saves an instant replay clip; does nothing when none is running.
+    let clip = app.global_shortcut().on_shortcut("Alt+F10", |_, _, event| {
+        if event.state == ShortcutState::Pressed {
+            br_engine::save_clip_now();
+        }
+    });
+    if let Err(e) = clip {
+        tracing::info!("Alt+F10 for replay clips: {e}");
+    }
     app.global_shortcut()
         .on_shortcut(shortcut, |app, _, event| {
             if event.state == ShortcutState::Pressed {

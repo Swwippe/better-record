@@ -117,6 +117,8 @@ pub struct ControlLabels {
 #[derive(Debug, Clone, Copy, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct RecordingOptions {
+    /// Minutes kept as a replay clip; 0 for none.
+    pub replay_minutes: u8,
     /// Seconds counted down before it starts; 0 for none.
     pub countdown: u8,
     pub frame_rate: ExportFrameRate,

@@ -56,6 +56,8 @@ const UNKNOWN_END: MediaTime = MediaTime::from_nanos(7 * 24 * 3600 * 1_000_000_0
 
 #[derive(Debug, Clone)]
 pub struct RecordingConfig {
+    /// Also saves this much of the end as `replay.mp4`: 2, 4, 5 or 10; 0 for none.
+    pub replay_minutes: u8,
     /// The `.brec` directory to create. It must not exist.
     pub bundle: PathBuf,
     pub target: CaptureTarget,
@@ -409,13 +411,17 @@ impl RecordingSession {
             last: None,
             encoder,
             file: VideoFile::new(bundle.resolve(&seg.video), fps),
-            replay: crate::rolling::from_environment(bundle.root(), fps),
+            replay: crate::rolling::start(
+                config.replay_minutes,
+                bundle.root(),
+                fps,
+                br_audio::mix::Tracks {
+                    system: Some(bundle.resolve(&seg.system)),
+                    microphone: Some(bundle.resolve(&seg.microphone)),
+                },
+                project.edit.audio,
+            ),
             replay_out: bundle.root().join("replay.mp4"),
-            replay_sound: br_audio::mix::Tracks {
-                system: Some(bundle.resolve(&seg.system)),
-                microphone: Some(bundle.resolve(&seg.microphone)),
-            },
-            replay_style: project.edit.audio,
             stop: Arc::clone(&stop),
             pause: Arc::clone(&pause),
             progress: Arc::clone(&progress),
@@ -642,8 +648,6 @@ struct Pump {
     file: VideoFile,
     replay: Option<crate::rolling::RollingVideo>,
     replay_out: std::path::PathBuf,
-    replay_sound: br_audio::mix::Tracks,
-    replay_style: br_project::schema::AudioStyle,
     stop: Arc<AtomicBool>,
     pause: Arc<SharedPause>,
     progress: Arc<SharedProgress>,
@@ -698,7 +702,7 @@ impl Pump {
             write(&mut self.file, p, || None, &self.progress)?;
             crate::rolling::feed(&mut self.replay, p, None);
         }
-        if let Some(Err(e)) = self.replay.take().map(|r| r.save(&self.replay_out, self.replay_sound, self.replay_style)) {
+        if let Some(Err(e)) = self.replay.take().map(|r| r.save(&self.replay_out)) {
             tracing::warn!("the replay clip was not saved: {e}");
         }
         let packets_before_keyframe = self.file.before_keyframe;

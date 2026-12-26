@@ -1,6 +1,7 @@
 //! Instant replay: a recording split into short files, keeping only the newest.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use br_audio::mix::{Mixer, Tracks};
@@ -21,6 +22,14 @@ use crate::video_file::VideoFile;
 /// The shortest piece. A new one starts at the first keyframe after this.
 const PIECE_NANOS: i64 = 10_000_000_000;
 
+/// Set by the clip hotkey, taken at the next keyframe.
+static CLIP_WANTED: AtomicBool = AtomicBool::new(false);
+
+/// Saves a clip of the running replay without stopping the recording.
+pub fn save_clip_now() {
+    CLIP_WANTED.store(true, Ordering::Release);
+}
+
 pub(crate) struct RollingVideo {
     folder: PathBuf,
     fps: u32,
@@ -30,11 +39,14 @@ pub(crate) struct RollingVideo {
     next: u64,
     /// Time of the newest frame written.
     last: i64,
+    tracks: Tracks,
+    style: AudioStyle,
+    clips: u32,
 }
 
 impl RollingVideo {
     /// `folder` must exist.
-    pub(crate) fn new(folder: PathBuf, fps: u32, buffer: ReplayBuffer) -> Self {
+    pub(crate) fn new(folder: PathBuf, fps: u32, buffer: ReplayBuffer, tracks: Tracks, style: AudioStyle) -> Self {
         Self {
             folder,
             fps,
@@ -42,6 +54,9 @@ impl RollingVideo {
             current: None,
             next: 0,
             last: 0,
+            tracks,
+            style,
+            clips: 0,
         }
     }
 
@@ -52,8 +67,12 @@ impl RollingVideo {
             .as_ref()
             .is_some_and(|(_, _, start)| now - start >= PIECE_NANOS);
         // Only a keyframe can start a file.
-        if packet.keyframe && full {
+        let wanted = packet.keyframe && self.current.is_some() && CLIP_WANTED.swap(false, Ordering::AcqRel);
+        if wanted || (packet.keyframe && full) {
             self.close(now)?;
+        }
+        if wanted && let Err(e) = self.clip_in_background(now) {
+            tracing::warn!("the clip was not saved: {e}");
         }
         if self.current.is_none() {
             if !packet.keyframe {
@@ -70,27 +89,44 @@ impl RollingVideo {
         Ok(())
     }
 
-    /// Joins what is kept into `out`, then removes the pieces.
-    pub(crate) fn save(mut self, out: &std::path::Path, mut tracks: Tracks, style: AudioStyle) -> Result<(), EngineError> {
+    /// Saves what is kept as `clip-NNN.mp4` beside the recording, on its own
+    /// thread so that the capture never waits.
+    fn clip_in_background(&mut self, end: i64) -> Result<(), EngineError> {
+        self.clips += 1;
+        let out = self.folder.with_file_name(format!("clip-{:03}.mp4", self.clips));
+        // Links of its own: the originals go on being deleted as they age.
+        let own = self.folder.with_file_name(format!("clip-pieces-{:03}", self.clips));
+        std::fs::create_dir_all(&own).map_err(|e| EngineError::io(&own, e))?;
+        let mut pieces = Vec::new();
+        for (i, piece) in self.buffer.pieces().enumerate() {
+            let link = own.join(format!("{i:06}.mp4"));
+            std::fs::hard_link(piece, &link)
+                .or_else(|_| std::fs::copy(piece, &link).map(drop))
+                .map_err(|e| EngineError::io(&link, e))?;
+            pieces.push(link);
+        }
+        let (tracks, style, fps) = (self.tracks.clone(), self.style, self.fps);
+        std::thread::Builder::new()
+            .name("replay-clip".into())
+            .spawn(move || {
+                match make_clip(&pieces, &out, tracks, style, fps, end) {
+                    Ok(()) => tracing::info!("clip saved: {}", out.display()),
+                    Err(e) => tracing::warn!("the clip was not saved: {e}"),
+                }
+                if let Err(e) = std::fs::remove_dir_all(&own) {
+                    tracing::warn!("could not remove the clip pieces: {e}");
+                }
+            })
+            .map_err(|e| EngineError::Internal(e.to_string()))?;
+        Ok(())
+    }
+
+    /// Joins what is kept into `out` at the end of the recording, then removes
+    /// the pieces.
+    pub(crate) fn save(mut self, out: &Path) -> Result<(), EngineError> {
         self.close(self.last)?;
-        // The sound files run from the start of the recording, on the same
-        // clock as the pictures: take the part the kept pictures cover.
-        tracks.system = tracks.system.filter(|p| p.exists());
-        tracks.microphone = tracks.microphone.filter(|p| p.exists());
-        let from = match self.buffer.pieces().next() {
-            Some(piece) => {
-                let info = br_mux::read(piece)?;
-                info.samples().next().map(|s| info.time_of(s))
-            }
-            None => None,
-        };
-        let sound = match from {
-            Some(from) if !tracks.is_empty() => sound(&tracks, style, from, MediaTime::from_nanos(self.last))
-                .inspect_err(|e| tracing::warn!("the replay clip has no sound: {e}"))
-                .ok(),
-            _ => None,
-        };
-        br_mux::join(self.buffer.pieces(), out, self.fps, sound)?;
+        let pieces: Vec<PathBuf> = self.buffer.pieces().map(Path::to_path_buf).collect();
+        make_clip(&pieces, out, self.tracks.clone(), self.style, self.fps, self.last)?;
         if let Err(e) = std::fs::remove_dir_all(&self.folder) {
             tracing::warn!("could not remove the replay pieces: {e}");
         }
@@ -111,18 +147,24 @@ impl RollingVideo {
     }
 }
 
-/// The test switch: `BR_REPLAY_MINUTES` set to 2, 4, 5 or 10 keeps that much
-/// of each recording as `replay.mp4` in its folder.
-pub(crate) fn from_environment(bundle: &std::path::Path, fps: u32) -> Option<RollingVideo> {
-    let minutes = std::env::var("BR_REPLAY_MINUTES").ok()?.trim().parse().ok()?;
-    let buffer = ReplayBuffer::new(minutes)?;
+/// Keeps the last `minutes` of a recording, or nothing for 0.
+pub(crate) fn start(
+    minutes: u8,
+    bundle: &Path,
+    fps: u32,
+    tracks: Tracks,
+    style: AudioStyle,
+) -> Option<RollingVideo> {
+    let buffer = ReplayBuffer::new(u64::from(minutes))?;
     let folder = bundle.join("replay-pieces");
     if let Err(e) = std::fs::create_dir_all(&folder) {
         tracing::warn!("instant replay is off: {e}");
         return None;
     }
-    tracing::info!("instant replay test: keeping {minutes} minutes");
-    Some(RollingVideo::new(folder, fps, buffer))
+    tracing::info!("instant replay: keeping {minutes} minutes");
+    // A press from before this recording does not count.
+    CLIP_WANTED.store(false, Ordering::Release);
+    Some(RollingVideo::new(folder, fps, buffer, tracks, style))
 }
 
 /// Gives a packet to the replay. A failure turns the replay off and leaves the
@@ -132,6 +174,36 @@ pub(crate) fn feed(replay: &mut Option<RollingVideo>, packet: &EncodedPacket, av
         tracing::warn!("instant replay stopped: {e}");
         *replay = None;
     }
+}
+
+/// Pieces and the matching stretch of sound into one file.
+fn make_clip(
+    pieces: &[PathBuf],
+    out: &Path,
+    mut tracks: Tracks,
+    style: AudioStyle,
+    fps: u32,
+    end: i64,
+) -> Result<(), EngineError> {
+    // The sound files run from the start of the recording, on the same clock
+    // as the pictures: take the part the kept pictures cover.
+    tracks.system = tracks.system.filter(|p| p.exists());
+    tracks.microphone = tracks.microphone.filter(|p| p.exists());
+    let from = match pieces.first() {
+        Some(piece) => {
+            let info = br_mux::read(piece)?;
+            info.samples().next().map(|s| info.time_of(s))
+        }
+        None => None,
+    };
+    let sound = match from {
+        Some(from) if !tracks.is_empty() => sound(&tracks, style, from, MediaTime::from_nanos(end))
+            .inspect_err(|e| tracing::warn!("the clip has no sound: {e}"))
+            .ok(),
+        _ => None,
+    };
+    br_mux::join(pieces.iter().map(PathBuf::as_path), out, fps, sound)?;
+    Ok(())
 }
 
 /// The computer's sound and the microphone between two times, mixed and encoded.

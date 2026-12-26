@@ -282,6 +282,8 @@ const pt: Dictionary = {
   "Minimize while recording": "Minimizar durante a gravação",
   "The app leaves the screen and comes back at the end": "O app sai do ecrã e volta no fim",
   "Automatic zooms": "Zooms automáticos",
+  "Instant replay": "Repetição instantânea",
+  "Also saves the end of each recording as its own clip": "Guarda também o fim de cada gravação como um clipe separado",
   "On clicks and typing, in new recordings": "Em cliques e escrita, nas novas gravações",
   "Zoom on typing": "Zoom na escrita",
   "macOS asks for your permission": "O macOS pede a sua permissão",
