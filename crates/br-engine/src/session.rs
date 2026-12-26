@@ -411,6 +411,11 @@ impl RecordingSession {
             file: VideoFile::new(bundle.resolve(&seg.video), fps),
             replay: crate::rolling::from_environment(bundle.root(), fps),
             replay_out: bundle.root().join("replay.mp4"),
+            replay_sound: br_audio::mix::Tracks {
+                system: Some(bundle.resolve(&seg.system)),
+                microphone: Some(bundle.resolve(&seg.microphone)),
+            },
+            replay_style: project.edit.audio,
             stop: Arc::clone(&stop),
             pause: Arc::clone(&pause),
             progress: Arc::clone(&progress),
@@ -637,6 +642,8 @@ struct Pump {
     file: VideoFile,
     replay: Option<crate::rolling::RollingVideo>,
     replay_out: std::path::PathBuf,
+    replay_sound: br_audio::mix::Tracks,
+    replay_style: br_project::schema::AudioStyle,
     stop: Arc<AtomicBool>,
     pause: Arc<SharedPause>,
     progress: Arc<SharedProgress>,
@@ -691,7 +698,7 @@ impl Pump {
             write(&mut self.file, p, || None, &self.progress)?;
             crate::rolling::feed(&mut self.replay, p, None);
         }
-        if let Some(Err(e)) = self.replay.take().map(|r| r.save(&self.replay_out)) {
+        if let Some(Err(e)) = self.replay.take().map(|r| r.save(&self.replay_out, self.replay_sound, self.replay_style)) {
             tracing::warn!("the replay clip was not saved: {e}");
         }
         let packets_before_keyframe = self.file.before_keyframe;

@@ -3,7 +3,16 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
+use br_audio::mix::{Mixer, Tracks};
+use br_audio::{SAMPLE_RATE, wav};
+#[cfg(not(windows))]
+use br_codec::aac::{AAC_PRIMING, AacEncoder};
+#[cfg(windows)]
+use br_codec::mf::{AAC_PRIMING, AacEncoder};
 use br_codec::EncodedPacket;
+use br_core::MediaTime;
+use br_mux::AudioTrackConfig;
+use br_project::schema::AudioStyle;
 
 use crate::EngineError;
 use crate::replay::ReplayBuffer;
@@ -62,9 +71,26 @@ impl RollingVideo {
     }
 
     /// Joins what is kept into `out`, then removes the pieces.
-    pub(crate) fn save(mut self, out: &std::path::Path) -> Result<(), EngineError> {
+    pub(crate) fn save(mut self, out: &std::path::Path, mut tracks: Tracks, style: AudioStyle) -> Result<(), EngineError> {
         self.close(self.last)?;
-        br_mux::join(self.buffer.pieces(), out, self.fps)?;
+        // The sound files run from the start of the recording, on the same
+        // clock as the pictures: take the part the kept pictures cover.
+        tracks.system = tracks.system.filter(|p| p.exists());
+        tracks.microphone = tracks.microphone.filter(|p| p.exists());
+        let from = match self.buffer.pieces().next() {
+            Some(piece) => {
+                let info = br_mux::read(piece)?;
+                info.samples().next().map(|s| info.time_of(s))
+            }
+            None => None,
+        };
+        let sound = match from {
+            Some(from) if !tracks.is_empty() => sound(&tracks, style, from, MediaTime::from_nanos(self.last))
+                .inspect_err(|e| tracing::warn!("the replay clip has no sound: {e}"))
+                .ok(),
+            _ => None,
+        };
+        br_mux::join(self.buffer.pieces(), out, self.fps, sound)?;
         if let Err(e) = std::fs::remove_dir_all(&self.folder) {
             tracing::warn!("could not remove the replay pieces: {e}");
         }
@@ -106,4 +132,43 @@ pub(crate) fn feed(replay: &mut Option<RollingVideo>, packet: &EncodedPacket, av
         tracing::warn!("instant replay stopped: {e}");
         *replay = None;
     }
+}
+
+/// The computer's sound and the microphone between two times, mixed and encoded.
+fn sound(
+    tracks: &Tracks,
+    style: AudioStyle,
+    from: MediaTime,
+    to: MediaTime,
+) -> Result<(AudioTrackConfig, Vec<Vec<u8>>), EngineError> {
+    const CHANNELS: u16 = 2;
+    let mut mixer = Mixer::open(tracks, style)?;
+    let start = br_audio::frame_of(from);
+    let frames = usize::try_from(br_audio::frame_of(to) - start).unwrap_or(0);
+    mixer.seek(start)?;
+    let mut encoder = AacEncoder::new(SAMPLE_RATE, CHANNELS)?;
+    let track = AudioTrackConfig {
+        config: encoder.config().to_vec(),
+        sample_rate: SAMPLE_RATE,
+        channels: CHANNELS,
+        bitrate: encoder.bitrate(),
+        priming: AAC_PRIMING,
+        samples: frames as u64,
+    };
+    let mut packets = Vec::new();
+    let mut block = Vec::new();
+    let mut left = frames * usize::from(CHANNELS);
+    while left > 0 {
+        block.clear();
+        mixer.next_block(&mut block)?;
+        block.truncate(left);
+        if block.is_empty() {
+            break;
+        }
+        left -= block.len();
+        let pcm: Vec<i16> = block.iter().map(|s| wav::to_i16(*s)).collect();
+        packets.extend(encoder.encode(&pcm)?);
+    }
+    packets.extend(encoder.finish()?);
+    Ok((track, packets))
 }

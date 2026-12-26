@@ -30,7 +30,7 @@ fn joins_pieces_in_order_from_zero() {
         .collect();
 
     let out = dir.path().join("clip.mp4");
-    br_mux::join(pieces.iter().map(|p| p.as_path()), &out, 10).unwrap().unwrap();
+    br_mux::join(pieces.iter().map(|p| p.as_path()), &out, 10, None).unwrap().unwrap();
 
     // An ordinary MP4: one index for the whole file, and no fragments.
     let bytes = std::fs::read(&out).unwrap();
