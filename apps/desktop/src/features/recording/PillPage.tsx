@@ -41,7 +41,7 @@ export function PillPage() {
   return (
     <div
       data-tauri-drag-region
-      className="m-1.5 flex h-14 cursor-grab items-center gap-2 rounded-full bg-panel pr-2 pl-5 ring-1 ring-fg/15 ring-inset select-none"
+      className="m-1.5 flex h-14 cursor-grab items-center gap-2 rounded-full bg-bg/90 pr-2 pl-5 ring-1 ring-fg/15 ring-inset select-none"
     >
       <span
         aria-hidden="true"
