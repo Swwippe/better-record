@@ -1,0 +1,40 @@
+//! Pieces written separately come back as one clip.
+
+use br_core::MediaTime;
+use br_mux::{Mp4Writer, VideoSample, VideoTrackConfig};
+
+const SPS: &[u8] = &[
+    0x67, 0x64, 0x00, 0x28, 0xAC, 0xB2, 0x00, 0xF0, 0x04, 0x4F, 0xCB, 0x80, 0xB5, 0x02, 0x02, 0x01, 0x40, 0x00, 0x00,
+    0x03, 0x00, 0x40, 0x00, 0x00, 0x1E, 0x03, 0xC6, 0x0C, 0x92,
+];
+const PPS: &[u8] = &[0x68, 0xEB, 0xC3, 0xCB, 0x22, 0xC0];
+
+#[test]
+fn joins_pieces_in_order_from_zero() {
+    let dir = tempfile::tempdir().unwrap();
+    let avcc = br_mux::h264::avc_decoder_configuration_record(SPS, PPS).unwrap();
+    let pieces: Vec<_> = (0..3i64)
+        .map(|piece| {
+            let path = dir.path().join(format!("{piece}.mp4"));
+            let mut writer = Mp4Writer::create(&path, &VideoTrackConfig::new(avcc.clone(), 10)).unwrap();
+            for frame in 0..10 {
+                let time = MediaTime::from_nanos(50_000_000_000 + (piece * 10 + frame) * 100_000_000);
+                let data = [0, 0, 0, 1, if frame == 0 { 0x65 } else { 0x41 }, piece as u8 + 1, frame as u8 + 1];
+                writer
+                    .write(&VideoSample { pts: time, dts: time, keyframe: frame == 0, annex_b: &data })
+                    .unwrap();
+            }
+            writer.finish().unwrap();
+            path
+        })
+        .collect();
+
+    let out = dir.path().join("clip.mp4");
+    br_mux::join(pieces.iter().map(|p| p.as_path()), &out, 10).unwrap().unwrap();
+
+    let clip = br_mux::read(&out).unwrap();
+    assert_eq!(clip.sample_count(), 30);
+    let times: Vec<i64> = clip.samples().map(|s| clip.time_of(s).as_nanos()).collect();
+    assert_eq!(times[0], 0);
+    assert_eq!(times[29], 2_900_000_000);
+}

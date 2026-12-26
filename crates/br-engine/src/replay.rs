@@ -8,6 +8,7 @@ use std::time::Duration;
 pub const LENGTHS_MINUTES: [u64; 4] = [2, 4, 5, 10];
 
 /// The newest pieces of a recording, oldest first.
+#[derive(Debug)]
 pub struct ReplayBuffer {
     keep: Duration,
     total: Duration,
