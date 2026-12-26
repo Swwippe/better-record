@@ -299,7 +299,15 @@ impl RecordingSession {
         let capture_info = capture.info().clone();
         let encoder_info = encoder.info().clone();
 
-        let seg = segment_paths(segment_id)?;
+        let mut seg = segment_paths(segment_id)?;
+        if config.clips_only.is_some() {
+            // Replay can stay on for hours: its sound files must not grow.
+            let ring = |name: &str| {
+                BundlePath::new(format!("{segment_id}/{name}.ring.wav")).map_err(|e| EngineError::Internal(e.to_string()))
+            };
+            seg.system = ring("system")?;
+            seg.microphone = ring("microphone")?;
+        }
         let (sounds, audio) = Sounds::prepare(&config.sound, &bundle, &seg)?;
         let (webcam, webcam_track) = config
             .webcam

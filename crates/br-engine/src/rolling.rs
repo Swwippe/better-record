@@ -86,7 +86,6 @@ impl RollingVideo {
             }
             let path = self.folder.join(format!("replay-{:06}.mp4", self.next));
             self.next += 1;
-            tracing::info!("replay: piece {} started", self.next);
             self.current = Some((VideoFile::new(path.clone(), self.fps), path, now));
         }
         if let Some((file, _, _)) = self.current.as_mut() {

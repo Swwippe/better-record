@@ -12,6 +12,14 @@ use crate::{AudioError, SAMPLE_RATE};
 
 const HEADER: u64 = 44;
 
+/// A file named `*.ring.wav` keeps only its newest samples, writing over the
+/// oldest: 12 minutes, more than the longest replay. Small in tests.
+const RING: u64 = if cfg!(test) { 100 } else { 12 * 60 * SAMPLE_RATE as u64 };
+
+fn is_ring(path: &Path) -> bool {
+    path.to_str().is_some_and(|p| p.ends_with(".ring.wav"))
+}
+
 fn header(channels: u16, data: u64) -> [u8; HEADER as usize] {
     // Longer than a WAV can say (6 hours of stereo): as long as it can.
     let data = u32::try_from(data).unwrap_or(u32::MAX - 36);
@@ -60,14 +68,34 @@ impl WavWriter {
         for s in samples {
             self.bytes.extend_from_slice(&to_i16(*s).to_le_bytes());
         }
-        self.file.write_all(&self.bytes).map_err(AudioError::io(&self.path))?;
+        if is_ring(&self.path) {
+            let size = RING * u64::from(self.channels) * 2;
+            let mut rest = self.bytes.as_slice();
+            let mut at = self.data % size;
+            while !rest.is_empty() {
+                let room = usize::try_from(size - at).unwrap_or(usize::MAX).min(rest.len());
+                self.file
+                    .seek(SeekFrom::Start(HEADER + at))
+                    .and_then(|_| self.file.write_all(&rest[..room]))
+                    .map_err(AudioError::io(&self.path))?;
+                rest = &rest[room..];
+                at = 0;
+            }
+        } else {
+            self.file.write_all(&self.bytes).map_err(AudioError::io(&self.path))?;
+        }
         self.data += self.bytes.len() as u64;
         Ok(())
     }
 
     /// Updates the header and makes everything written durable.
     pub fn sync(&mut self) -> Result<(), AudioError> {
-        let head = header(self.channels, self.data);
+        let held = if is_ring(&self.path) {
+            self.data.min(RING * u64::from(self.channels) * 2)
+        } else {
+            self.data
+        };
+        let head = header(self.channels, held);
         self.file
             .seek(SeekFrom::Start(0))
             .and_then(|_| self.file.write_all(&head))
@@ -158,9 +186,36 @@ impl WavReader {
         let wanted = out.len() / channels;
         let skip = usize::try_from(start.min(0).unsigned_abs()).unwrap_or(usize::MAX);
         let first = start.max(0).unsigned_abs();
-        let left = usize::try_from(self.frames.saturating_sub(first)).unwrap_or(usize::MAX);
+        // Once a ring is full, every later place is somewhere inside it.
+        let wrapped = is_ring(&self.path) && self.frames >= RING;
+        let left = if wrapped {
+            usize::MAX
+        } else {
+            usize::try_from(self.frames.saturating_sub(first)).unwrap_or(usize::MAX)
+        };
         let count = wanted.saturating_sub(skip).min(left);
         if count == 0 {
+            return Ok(());
+        }
+        if wrapped {
+            self.at = None;
+            self.bytes.resize(count * channels * 2, 0);
+            let mut done = 0;
+            let mut at = first % RING;
+            while done < self.bytes.len() {
+                let room = usize::try_from((RING - at) * channels as u64 * 2)
+                    .unwrap_or(usize::MAX)
+                    .min(self.bytes.len() - done);
+                self.file
+                    .seek(SeekFrom::Start(HEADER + at * channels as u64 * 2))
+                    .and_then(|_| self.file.read_exact(&mut self.bytes[done..done + room]))
+                    .map_err(AudioError::io(&self.path))?;
+                done += room;
+                at = 0;
+            }
+            for (o, b) in out[skip * channels..].iter_mut().zip(self.bytes.chunks_exact(2)) {
+                *o = f32::from(i16::from_le_bytes([b[0], b[1]])) / 32_768.0;
+            }
             return Ok(());
         }
         if self.at != Some(first) {
@@ -185,6 +240,25 @@ impl WavReader {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_ring_stays_one_size_and_keeps_the_newest() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("sound.ring.wav");
+        let mut writer = WavWriter::create(&path, 1).unwrap();
+        // Each sample says which one it is, written in uneven lots.
+        let all: Vec<f32> = (0..350u16).map(|i| f32::from(i) / 32_768.0).collect();
+        for (n, lot) in all.chunks(33).enumerate() {
+            writer.write(lot).unwrap();
+            if n == 4 {
+                writer.sync().unwrap();
+            }
+        }
+        assert_eq!(std::fs::metadata(&path).unwrap().len(), HEADER + RING * 2);
+        let mut out = [0.0; 90];
+        WavReader::open(&path).unwrap().read(260, &mut out).unwrap();
+        assert_eq!(out.as_slice(), &all[260..350]);
+    }
 
     #[test]
     fn a_file_cut_anywhere_is_repaired() {
