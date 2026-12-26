@@ -282,6 +282,8 @@ const it: Dictionary = {
   "Minimize while recording": "Riduci durante la registrazione",
   "The app leaves the screen and comes back at the end": "L'app lascia lo schermo e torna alla fine",
   "Automatic zooms": "Zoom automatici",
+  "Instant replay shortcut": "Scorciatoia del replay istantaneo",
+  "Saves a clip from any app": "Salva un clip da qualsiasi app",
   "Instant replay": "Replay istantaneo",
   "Also saves the end of each recording as its own clip": "Salva anche la fine di ogni registrazione come clip a parte",
   "On clicks and typing, in new recordings": "Su clic e digitazione, nelle nuove registrazioni",

@@ -12,6 +12,7 @@ pub mod lock;
 pub mod playback;
 pub mod recovery;
 pub mod replay;
+mod chime;
 mod rolling;
 pub mod session;
 mod video_file;

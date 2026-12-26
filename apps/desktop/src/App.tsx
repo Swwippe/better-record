@@ -17,6 +17,7 @@ import { useSettings } from "./features/settings/useSettings";
 import { Titlebar } from "./features/shell/Titlebar";
 import { TopNav, type Page } from "./features/shell/TopNav";
 import { useSources } from "./features/sources/useSources";
+import { formatShortcut } from "./lib/keys";
 import { call, commands, describe, events, useEvent, type RecordingFinished } from "./ipc";
 import { commandHeld } from "./lib/keys";
 import { awaitStyle } from "./lib/style";
@@ -83,6 +84,18 @@ export function App() {
   const { close } = project;
   // Instant replay runs by itself whenever nothing is being recorded.
   const [replayOn, setReplayOn] = useState(false);
+  const [replayKeys, setReplayKeys] = useState<string | null>(null);
+  // Read at the start, and again when it is chosen in the settings.
+  useEffect(() => {
+    const read = () => {
+      void commands.replayShortcut().then(setReplayKeys);
+    };
+    read();
+    window.addEventListener("shortcut-changed", read);
+    return () => {
+      window.removeEventListener("shortcut-changed", read);
+    };
+  }, []);
   const replayMinutes = status === "idle" ? Number(settings.replay) : 0;
   useEffect(() => {
     call(commands.setBackgroundReplay(replayMinutes))
@@ -244,7 +257,7 @@ export function App() {
         <Titlebar center={<TopNav page={view} onNavigate={setView} recorder={recorder} />}>
           {replayOn && (
             <span className="pointer-events-none fixed bottom-3 left-3 z-50 rounded-full bg-accent px-3 py-1 text-xs font-bold text-white">
-              ● REPLAY ON · Alt+F10
+              ● REPLAY ON{replayKeys && ` · ${formatShortcut(replayKeys)}`}
             </span>
           )}
           <Logo size={30} />

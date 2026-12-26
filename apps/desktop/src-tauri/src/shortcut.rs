@@ -14,6 +14,8 @@ use crate::recording::Recorder;
 
 /// Until another one is chosen.
 pub const DEFAULT: &str = "Ctrl+Shift+F9";
+/// The one that saves a replay clip.
+pub const REPLAY_DEFAULT: &str = "Alt+F10";
 
 /// Listens to the chosen keys. The app works without them: another one may
 /// already have taken them.
@@ -23,6 +25,44 @@ pub fn start(app: &AppHandle) {
     {
         tracing::warn!("the recording shortcut {keys} does not work: {e:?}");
     }
+    if let Some(keys) = chosen_replay(app)
+        && let Err(e) = listen_replay(app, &keys)
+    {
+        tracing::warn!("the replay shortcut {keys} does not work: {e:?}");
+    }
+}
+
+/// The keys that save a replay clip, if there are some.
+pub fn chosen_replay(app: &AppHandle) -> Option<String> {
+    let keys = app.state::<Preferences>().get().replay_shortcut;
+    (!keys.is_empty()).then_some(keys)
+}
+
+fn listen_replay(app: &AppHandle, keys: &str) -> Result<(), AppError> {
+    let shortcut = parse(keys)?;
+    app.global_shortcut()
+        .on_shortcut(shortcut, |_, _, event| {
+            if event.state == ShortcutState::Pressed {
+                tracing::info!("replay: shortcut pressed");
+                br_engine::save_clip_now();
+            }
+        })
+        .map_err(|e| {
+            tracing::info!("{keys}: {e}");
+            AppError::new(ErrorCode::Unsupported, "another app already uses this shortcut")
+        })
+}
+
+/// Chooses other keys for replay clips, or none.
+pub fn choose_replay(app: &AppHandle, keys: Option<String>) -> Result<(), AppError> {
+    let keys = keys.unwrap_or_default();
+    ignore(app);
+    let taken = if keys.is_empty() { Ok(()) } else { listen_replay(app, &keys) };
+    let kept = taken.and_then(|()| app.state::<Preferences>().change(|v| v.replay_shortcut = keys));
+    // Listen again to both, as they now are.
+    ignore(app);
+    start(app);
+    kept
 }
 
 /// The keys in use, if there are some.
@@ -55,7 +95,10 @@ pub fn choose(app: &AppHandle, keys: Option<String>) -> Result<(), AppError> {
         start(app);
         return Err(e);
     }
-    app.state::<Preferences>().change(|v| v.record_shortcut = keys)
+    let kept = app.state::<Preferences>().change(|v| v.record_shortcut = keys);
+    ignore(app);
+    start(app);
+    kept
 }
 
 /// Stops listening, while other keys are being chosen.
@@ -84,16 +127,6 @@ fn listen(app: &AppHandle, keys: &str) -> Result<(), AppError> {
     if br_capture::portal::is_needed() {
         desktop::listen(app, &shortcut);
         return Ok(());
-    }
-    // Saves an instant replay clip; does nothing when none is running.
-    let clip = app.global_shortcut().on_shortcut("Alt+F10", |_, _, event| {
-        if event.state == ShortcutState::Pressed {
-            tracing::info!("replay: Alt+F10 pressed");
-            br_engine::save_clip_now();
-        }
-    });
-    if let Err(e) = clip {
-        tracing::info!("Alt+F10 for replay clips: {e}");
     }
     app.global_shortcut()
         .on_shortcut(shortcut, |app, _, event| {

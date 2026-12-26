@@ -126,7 +126,10 @@ impl RollingVideo {
             .name("replay-clip".into())
             .spawn(move || {
                 match make_clip(&pieces, &out, tracks, style, fps, end) {
-                    Ok(()) => tracing::info!("clip saved: {}", out.display()),
+                    Ok(()) => {
+                        tracing::info!("clip saved: {}", out.display());
+                        crate::chime::play();
+                    }
                     Err(e) => tracing::warn!("the clip was not saved: {e}"),
                 }
                 if let Err(e) = std::fs::remove_dir_all(&own) {

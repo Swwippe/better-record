@@ -21,6 +21,8 @@ pub struct Values {
     pub smooth_animations: bool,
     /// The keys that start and stop a recording; empty for none.
     pub record_shortcut: String,
+    /// The keys that save a replay clip; empty for none.
+    pub replay_shortcut: String,
 }
 
 impl Default for Values {
@@ -29,6 +31,7 @@ impl Default for Values {
             recordings_folder: None,
             smooth_animations: false,
             record_shortcut: crate::shortcut::DEFAULT.into(),
+            replay_shortcut: crate::shortcut::REPLAY_DEFAULT.into(),
         }
     }
 }

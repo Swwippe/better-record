@@ -6,13 +6,13 @@ import { Button } from "../../ui";
 import { t } from "../../i18n";
 
 /** The recording shortcut: a click, then the keys. Escape gives up, Backspace removes it. */
-export function ShortcutField({ onError }: { onError: (e: unknown) => void }) {
+export function ShortcutField({ onError, replay = false }: { onError: (e: unknown) => void; replay?: boolean }) {
   const [keys, setKeys] = useState<string | null>(null);
   const [listening, setListening] = useState(false);
 
   useEffect(() => {
-    void commands.recordShortcut().then(setKeys);
-  }, []);
+    void (replay ? commands.replayShortcut() : commands.recordShortcut()).then(setKeys);
+  }, [replay]);
 
   // The current shortcut must reach this page while another is chosen.
   useEffect(() => {
@@ -36,9 +36,11 @@ export function ShortcutField({ onError }: { onError: (e: unknown) => void }) {
     return () => {
       window.removeEventListener("keydown", onKeyDown, true);
       window.removeEventListener("blur", done);
-      call(commands.setRecordShortcut(next))
+      call(replay ? commands.setReplayShortcut(next) : commands.setRecordShortcut(next))
         .then(() => {
           setKeys(next);
+          // The badge shows the replay keys.
+          window.dispatchEvent(new Event("shortcut-changed"));
         })
         .catch(onError);
     };
@@ -49,7 +51,7 @@ export function ShortcutField({ onError }: { onError: (e: unknown) => void }) {
   return (
     <Button
       size="sm"
-      aria-label={t("Recording shortcut")}
+      aria-label={replay ? t("Instant replay shortcut") : t("Recording shortcut")}
       onClick={() => {
         setListening(true);
       }}

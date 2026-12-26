@@ -197,6 +197,18 @@ pub async fn ignore_record_shortcut(app: AppHandle) -> Result<(), AppError> {
     .await
 }
 
+/// The keys that save a replay clip.
+#[tauri::command]
+pub fn replay_shortcut(app: AppHandle) -> Option<String> {
+    crate::shortcut::chosen_replay(&app)
+}
+
+/// Chooses them; `None` for no shortcut.
+#[tauri::command]
+pub async fn set_replay_shortcut(app: AppHandle, keys: Option<String>) -> Result<(), AppError> {
+    blocking(move || crate::shortcut::choose_replay(&app, keys)).await
+}
+
 /// Whether the system lets the app zoom on typed text; `None` where it does
 /// not ask.
 #[tauri::command]
