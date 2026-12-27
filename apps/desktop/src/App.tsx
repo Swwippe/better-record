@@ -167,6 +167,15 @@ export function App() {
         setNotice(describe(e));
       });
   };
+  const importVideo = () => {
+    call(commands.importVideo(t("Import video")))
+      .then((path) => {
+        if (path !== null) openPath(path);
+      })
+      .catch((e: unknown) => {
+        setNotice(describe(e));
+      });
+  };
   const back = () => {
     project.close();
     refresh();
@@ -240,6 +249,7 @@ export function App() {
         library={library}
         onOpen={openPath}
         onOpenOther={pickOther}
+        onImport={importVideo}
         onNewRecording={() => {
           setView("record");
         }}

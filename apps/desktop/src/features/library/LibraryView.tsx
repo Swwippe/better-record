@@ -27,12 +27,13 @@ type Props = {
   library: LibraryState;
   onOpen: (path: string) => void;
   onOpenOther: () => void;
+  onImport: () => void;
   onNewRecording: () => void;
   onError: (message: string) => void;
 };
 
 /** The first page: the recordings, with search, a date filter, sorting and selection. */
-export function LibraryView({ library, onOpen, onOpenOther, onNewRecording, onError }: Props) {
+export function LibraryView({ library, onOpen, onOpenOther, onImport, onNewRecording, onError }: Props) {
   const [query, setQuery] = useState("");
   const [range, setRange] = useState<Range>("all");
   const projects = useMemo(() => library.library?.projects ?? [], [library.library]);
@@ -86,6 +87,10 @@ export function LibraryView({ library, onOpen, onOpenOther, onNewRecording, onEr
         </div>
         <div className="flex gap-2.5">
           {record}
+          <ActionButton onClick={onImport}>
+            <Icon name="folder" />
+            {t("Import video")}
+          </ActionButton>
           <ActionButton onClick={onOpenOther}>
             <Icon name="folder" />
             {t("Open")}
@@ -103,6 +108,10 @@ export function LibraryView({ library, onOpen, onOpenOther, onNewRecording, onEr
           <h1 className="sr-only">{t("Library")}</h1>
           <div className="flex items-center gap-2.5">
             <SearchField value={query} onChange={setQuery} placeholder={t("Search recordings...")} label={t("Search recordings")} />
+            <ActionButton onClick={onImport}>
+              <Icon name="folder" />
+              {t("Import video")}
+            </ActionButton>
             <ActionButton onClick={onOpenOther}>
               <Icon name="folder" />
               {t("Open")}

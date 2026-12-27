@@ -47,6 +47,13 @@ fn joins_pieces_in_order_from_zero() {
         .unwrap()
         .unwrap();
 
+    // And an ordinary MP4 can be brought back in, frame for frame.
+    let back = dir.path().join("screen.mp4");
+    br_mux::import::import(&out, &back).unwrap();
+    let read = br_mux::read(&back).unwrap();
+    assert_eq!(read.sample_count(), 30);
+    assert_eq!(read.samples().filter(|s| s.keyframe).count(), 3);
+
     // An ordinary MP4: one index for the whole file, and no fragments.
     let bytes = std::fs::read(&out).unwrap();
     let has = |name: &[u8]| bytes.windows(4).any(|w| w == name);

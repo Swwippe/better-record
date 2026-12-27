@@ -49,6 +49,7 @@ pub fn builder() -> Builder<tauri::Wry> {
             commands::video_codec,
             commands::set_video_codec,
             commands::pick_project,
+            commands::import_video,
             commands::open_project,
             commands::close_project,
             commands::set_appearance,

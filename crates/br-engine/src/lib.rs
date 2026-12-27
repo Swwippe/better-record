@@ -9,6 +9,8 @@ mod backend;
 mod chime;
 pub mod export;
 mod follow;
+mod import;
+pub use import::import_video;
 pub mod lock;
 pub mod playback;
 pub mod recovery;

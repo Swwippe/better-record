@@ -288,6 +288,7 @@ const pt: Dictionary = {
   "Your profile says when the app is open": "O seu perfil indica quando a aplicação está aberta",
   "Theme": "Tema",
   "Colors and mouse effect": "Cores e efeito do rato",
+  "Import video": "Importar vídeo",
   "Instant replay": "Repetição instantânea",
   "Also saves the end of each recording as its own clip": "Guarda também o fim de cada gravação como um clipe separado",
   "On clicks and typing, in new recordings": "Em cliques e escrita, nas novas gravações",

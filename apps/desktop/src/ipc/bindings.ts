@@ -90,6 +90,8 @@ export const commands = {
 	setVideoCodec: (on: boolean, options?: InvokeOptions) => typedError<null, AppError>(__TAURI_INVOKE("set_video_codec", { on }, options)),
 	/** Asks for a `.brec` bundle (a folder). `None` when cancelled. */
 	pickProject: (title: string, options?: InvokeOptions) => typedError<string | null, AppError>(__TAURI_INVOKE("pick_project", { title }, options)),
+	/** Asks for a video and makes a recording of it. `None` if none was chosen. */
+	importVideo: (title: string, options?: InvokeOptions) => typedError<string | null, AppError>(__TAURI_INVOKE("import_video", { title }, options)),
 	/**
 	 * Opens a bundle in the preview, repairing it first if a crash left it
 	 * recording.

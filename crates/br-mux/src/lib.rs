@@ -11,6 +11,7 @@
 pub mod audio;
 mod boxes;
 pub mod h264;
+pub mod import;
 pub mod join;
 pub mod progressive;
 pub mod reader;

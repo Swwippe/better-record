@@ -264,7 +264,7 @@ fn finished(bundle: String, s: &SessionSummary, error: Option<AppError>) -> Reco
 
 /// `Videos\Better Record\Recording 2026-12-22 at 14.03.11.brec`, numbered
 /// if it already exists.
-fn new_bundle_path(app: &AppHandle) -> Result<PathBuf, AppError> {
+pub(crate) fn new_bundle_path(app: &AppHandle) -> Result<PathBuf, AppError> {
     let dir = crate::library::recordings_dir(app)?;
     std::fs::create_dir_all(&dir).map_err(|e| AppError::new(ErrorCode::Io, format!("{}: {e}", dir.display())))?;
     let now = time::OffsetDateTime::now_local().unwrap_or_else(|_| time::OffsetDateTime::now_utc());

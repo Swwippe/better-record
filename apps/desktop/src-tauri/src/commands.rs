@@ -276,6 +276,22 @@ pub async fn pick_project(app: AppHandle, title: String) -> Result<Option<String
     .await
 }
 
+/// Asks for a video and makes a recording of it. `None` if none was chosen.
+#[tauri::command]
+pub async fn import_video(app: AppHandle, title: String) -> Result<Option<String>, AppError> {
+    blocking(move || {
+        let dialog = app.dialog().file().set_title(title).add_filter("MP4", &["mp4"]);
+        let Some(chosen) = dialog.blocking_pick_file() else {
+            return Ok(None);
+        };
+        let from = chosen.into_path().map_err(|e| AppError::internal(e.to_string()))?;
+        let bundle = crate::recording::new_bundle_path(&app)?;
+        br_engine::import_video(&from, &bundle, env!("CARGO_PKG_VERSION"))?;
+        Ok(Some(bundle.to_string_lossy().into_owned()))
+    })
+    .await
+}
+
 /// The recordings in the recordings folder, newest first.
 #[tauri::command]
 pub async fn list_projects(app: AppHandle) -> Result<Library, AppError> {
