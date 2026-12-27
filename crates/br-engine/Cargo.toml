@@ -15,6 +15,7 @@ br-input = { workspace = true }
 br-core = { workspace = true }
 br-gpu = { workspace = true }
 br-mux = { workspace = true }
+symphonia = { workspace = true }
 br-platform = { workspace = true }
 br-project = { workspace = true }
 br-render = { workspace = true }

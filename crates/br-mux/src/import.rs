@@ -14,6 +14,30 @@ use crate::{Mp4Writer, MuxError, VideoSample, VideoTrackConfig};
 pub struct Imported {
     pub size: PhysicalSize,
     pub fps: u32,
+    /// Samples at the start of the sound that are not meant to be heard.
+    pub sound_skip: u32,
+}
+
+/// The skip written in the edit list of the sound track, or 0.
+fn sound_skip(moov: &[u8]) -> u32 {
+    let mut boxes = Cursor::new(moov);
+    while let Some(head) = boxes.bytes(8) {
+        let size = u32_at(head, 0).map_or(0, index);
+        let Some(body) = size.checked_sub(8).and_then(|n| boxes.bytes(n)) else {
+            break;
+        };
+        let sound = head.get(4..) == Some(b"trak".as_slice())
+            && find_path(body, &[b"mdia", b"hdlr"]).is_some_and(|h| h.get(8..12) == Some(b"soun".as_slice()));
+        if sound
+            && let Some(elst) = find_path(body, &[b"edts", b"elst"])
+            && elst.first() == Some(&0)
+            && let Ok(start) = u32_at(elst, 12)
+            && start != u32::MAX
+        {
+            return start;
+        }
+    }
+    0
 }
 
 fn bad(what: &'static str) -> MuxError {
@@ -159,5 +183,9 @@ pub fn import(source: &Path, out: &Path) -> Result<Imported, MuxError> {
         ticks += u64::from(*duration);
     }
     writer.finish()?;
-    Ok(Imported { size, fps })
+    Ok(Imported {
+        size,
+        fps,
+        sound_skip: sound_skip(moov),
+    })
 }
