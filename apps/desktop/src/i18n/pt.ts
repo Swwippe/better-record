@@ -291,6 +291,8 @@ const pt: Dictionary = {
   "Import video": "Importar vídeo",
   "Screenshot shortcut": "Atalho de captura de ecrã",
   "Takes a picture of the screen": "Tira uma imagem do ecrã",
+  "Appearance": "Aspeto",
+  "Clips": "Clipes",
   "Instant replay": "Repetição instantânea",
   "Also saves the end of each recording as its own clip": "Guarda também o fim de cada gravação como um clipe separado",
   "On clicks and typing, in new recordings": "Em cliques e escrita, nas novas gravações",

@@ -22,6 +22,15 @@ type Props = {
   onTour: () => void;
 };
 
+const tabs = [
+  { id: "general", label: t("General"), icon: "language" },
+  { id: "appearance", label: t("Appearance"), icon: "sparkle" },
+  { id: "recording", label: t("Recording"), icon: "record" },
+  { id: "clips", label: t("Clips"), icon: "cut" },
+  { id: "export", label: t("Export"), icon: "export" },
+  { id: "keyboard", label: t("Keyboard"), icon: "keyboard" },
+  { id: "about", label: t("About"), icon: "info" },
+] as const;
 const countdowns = [
   { value: "0", label: t("Off") },
   { value: "3", label: "3 s" },
@@ -29,11 +38,11 @@ const countdowns = [
   { value: "10", label: "10 s" },
 ] as const;
 const themes = [
-  { value: "red", label: "⚡" },
-  { value: "blue", label: "❄️" },
-  { value: "green", label: "☢️" },
-  { value: "yellow", label: "🔥" },
-  { value: "black", label: "✨" },
+  { value: "red", label: "⚡", color: "#ff1438" },
+  { value: "blue", label: "❄️", color: "#1e96ff" },
+  { value: "green", label: "☢️", color: "#32ff28" },
+  { value: "yellow", label: "🔥", color: "#ffaa00" },
+  { value: "black", label: "✨", color: "#d8d8de" },
 ] as const;
 const replays = [
   { value: "0", label: t("Off") },
@@ -52,6 +61,7 @@ const resolutions = [
 ] as const;
 
 export function SettingsView({ settings, folder, onRevealFolder, onFolderChanged, updating, onTour }: Props) {
+  const [tab, setTab] = useState<(typeof tabs)[number]["id"]>("general");
   const [version, setVersion] = useState("");
   const [smooth, setSmooth] = useState(false);
   const [codec, setCodec] = useState<boolean | null>(null);
@@ -77,9 +87,8 @@ export function SettingsView({ settings, folder, onRevealFolder, onFolderChanged
   });
 
   return (
-    <div className="h-full overflow-y-auto">
-      <div className="mx-auto flex max-w-180 flex-col gap-7 px-8 pt-8 pb-10">
-        <h1 className="text-hero font-bold tracking-[-0.035em] text-fg">{t("Settings")}</h1>
+    <div className="mx-auto flex h-full max-w-240 flex-col gap-5 px-8 pt-6 pb-6">
+        <h1 className="text-3xl font-bold tracking-[-0.035em] text-fg">{t("Settings")}</h1>
         {error && (
           <Callout
             tone="danger"
@@ -90,6 +99,28 @@ export function SettingsView({ settings, folder, onRevealFolder, onFolderChanged
             {error}
           </Callout>
         )}
+      <div className="flex min-h-0 flex-1 gap-5">
+        <nav aria-label={t("Settings")} className="flex w-48 shrink-0 flex-col gap-1.5 rounded-card bg-panel p-2.5 ring-1 ring-fg/[0.08] ring-inset">
+          {tabs.map(({ id, label, icon }) => (
+            <button
+              key={id}
+              type="button"
+              aria-current={tab === id ? "page" : undefined}
+              onClick={() => {
+                setTab(id);
+              }}
+              className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-semibold transition-all ${
+                tab === id ? "translate-x-1 bg-accent text-white shadow-[0_0_24px_rgb(var(--glow)/0.45)]" : "text-fg-muted hover:translate-x-0.5 hover:bg-hover hover:text-fg"
+              }`}
+            >
+              <Icon name={icon} size={20} />
+              {label}
+            </button>
+          ))}
+        </nav>
+        <div key={tab} className="settings-panel flex min-w-0 flex-1 flex-col gap-6 overflow-y-auto pr-1">
+{tab === "general" && (
+<>
         <Group title={t("General")}>
           <Row icon="language" title={t("Language")} detail={t("Language of the app")}>
             <Menu
@@ -122,9 +153,18 @@ export function SettingsView({ settings, folder, onRevealFolder, onFolderChanged
               </Button>
             </div>
           </Row>
-          <Row icon="sparkle" title={t("Theme")} detail={t("Colors and mouse effect")}>
-            <Choice label={t("Theme")} name="theme" options={themes} settings={settings} />
+          <Row icon="window" title={t("Show on Discord")} detail={t("Your profile says when the app is open")}>
+            <Switch label={t("Show on Discord")} name="discord" settings={settings} />
           </Row>
+        </Group>
+</>
+)}
+{tab === "appearance" && (
+<>
+<Group title={t("Theme")}>
+<ThemeCards settings={settings} />
+</Group>
+<Group title={t("Appearance")}>
           <Row icon="sparkle" title={t("Animations")} detail={t("Movement of pages and buttons")}>
             <Switch label={t("Animations")} name="animations" settings={settings} />
           </Row>
@@ -145,7 +185,11 @@ export function SettingsView({ settings, folder, onRevealFolder, onFolderChanged
               }}
             />
           </Row>
-        </Group>
+</Group>
+</>
+)}
+{tab === "recording" && (
+<>
         <Group title={t("Recording")}>
           <Row icon="timer" title={t("Countdown")} detail={t("Before a recording starts")}>
             <Choice label={t("Countdown")} name="countdown" options={countdowns} settings={settings} />
@@ -153,20 +197,8 @@ export function SettingsView({ settings, folder, onRevealFolder, onFolderChanged
           <Row icon="keyboard" title={t("Recording shortcut")} detail={t("Starts and stops a recording from any app")}>
             <ShortcutField onError={failed} />
           </Row>
-          <Row icon="record" title={t("Instant replay")} detail={t("Also saves the end of each recording as its own clip")}>
-            <Choice label={t("Instant replay")} name="replay" options={replays} settings={settings} />
-          </Row>
-          <Row icon="keyboard" title={t("Screenshot shortcut")} detail={t("Takes a picture of the screen")}>
-            <ShortcutField screenshot onError={failed} />
-          </Row>
-          <Row icon="keyboard" title={t("Instant replay shortcut")} detail={t("Saves a clip from any app")}>
-            <ShortcutField replay onError={failed} />
-          </Row>
           <Row icon="record" title={t("Frame rate")} detail={t("Images recorded per second")}>
             <Choice label={t("Frame rate")} name="recordingRate" options={rates} settings={settings} />
-          </Row>
-          <Row icon="window" title={t("Show on Discord")} detail={t("Your profile says when the app is open")}>
-            <Switch label={t("Show on Discord")} name="discord" settings={settings} />
           </Row>
           <Row
             icon="window"
@@ -220,6 +252,25 @@ export function SettingsView({ settings, folder, onRevealFolder, onFolderChanged
             <Switch label={t("Open the editor at the end")} name="openEditor" settings={settings} />
           </Row>
         </Group>
+</>
+)}
+{tab === "clips" && (
+<>
+<Group title={t("Clips")}>
+          <Row icon="record" title={t("Instant replay")} detail={t("Also saves the end of each recording as its own clip")}>
+            <Choice label={t("Instant replay")} name="replay" options={replays} settings={settings} />
+          </Row>
+          <Row icon="keyboard" title={t("Instant replay shortcut")} detail={t("Saves a clip from any app")}>
+            <ShortcutField replay onError={failed} />
+          </Row>
+          <Row icon="keyboard" title={t("Screenshot shortcut")} detail={t("Takes a picture of the screen")}>
+            <ShortcutField screenshot onError={failed} />
+          </Row>
+</Group>
+</>
+)}
+{tab === "export" && (
+<>
         <Group title={t("Export")}>
           <Row icon="export" title={t("Resolution")} detail={t("Chosen when the export opens")}>
             <Choice label={t("Resolution")} name="exportResolution" options={resolutions} settings={settings} />
@@ -246,11 +297,19 @@ export function SettingsView({ settings, folder, onRevealFolder, onFolderChanged
             ))}
           </Group>
         )}
+</>
+)}
+{tab === "keyboard" && (
+<>
         <Group title={t("Keyboard")}>
           <div className="py-2">
             <ShortcutList all />
           </div>
         </Group>
+</>
+)}
+{tab === "about" && (
+<>
         <Group title={t("About")}>
           <Row icon="refresh" title={t("Automatic updates")} detail={t("Looks for a new version when the app starts")}>
             <Switch label={t("Automatic updates")} name="updates" settings={settings} />
@@ -282,6 +341,9 @@ export function SettingsView({ settings, folder, onRevealFolder, onFolderChanged
             </Button>
           </Row>
         </Group>
+</>
+)}
+        </div>
       </div>
     </div>
   );
@@ -329,7 +391,7 @@ function Switch({ label, name, settings }: { label: string; name: On; settings: 
   );
 }
 
-type Named = "theme" | "countdown" | "replay" | "recordingRate" | "exportResolution" | "exportRate";
+type Named = "countdown" | "replay" | "recordingRate" | "exportResolution" | "exportRate";
 
 function Choice<K extends Named>(props: {
   label: string;
@@ -348,6 +410,29 @@ function Choice<K extends Named>(props: {
           settings.set(name, value);
         }}
       />
+    </div>
+  );
+}
+
+/** Each theme as a card of its own colour. */
+function ThemeCards({ settings }: { settings: Settings }) {
+  return (
+    <div className="grid grid-cols-5 gap-3 py-4">
+      {themes.map(({ value, label, color }) => (
+        <button
+          key={value}
+          type="button"
+          aria-label={`${t("Theme")} ${value}`}
+          aria-pressed={settings.theme === value}
+          onClick={() => {
+            settings.set("theme", value);
+          }}
+          className="flex h-28 items-center justify-center rounded-xl text-4xl ring-1 ring-fg/15 transition-transform hover:-translate-y-1 aria-pressed:ring-2 aria-pressed:ring-fg"
+          style={{ background: `radial-gradient(circle at 30% 20%, ${color}cc, #0d0d10 75%)` }}
+        >
+          {label}
+        </button>
+      ))}
     </div>
   );
 }

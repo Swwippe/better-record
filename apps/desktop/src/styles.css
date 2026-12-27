@@ -265,3 +265,15 @@
   --color-block-from: #2e2e34;
   --color-block-to: #55555e;
 }
+
+/* The settings page shown slides in when its tab is chosen. */
+.settings-panel {
+  animation: settings-in 220ms ease-out;
+}
+
+@keyframes settings-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
