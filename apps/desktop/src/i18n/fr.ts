@@ -291,6 +291,8 @@ const fr = {
   "Takes a picture of the screen": "Prend une image de l’écran",
   "Appearance": "Apparence",
   "Clips": "Clips",
+  "Capture Settings": "Réglages de capture",
+  "Frames": "Images",
   "Instant replay": "Replay instantané",
   "Also saves the end of each recording as its own clip": "Enregistre aussi la fin de chaque enregistrement dans un clip séparé",
   "On clicks and typing, in new recordings": "Sur les clics et la saisie, dans les nouveaux enregistrements",

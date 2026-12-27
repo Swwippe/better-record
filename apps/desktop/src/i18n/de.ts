@@ -293,6 +293,8 @@ const de: Dictionary = {
   "Takes a picture of the screen": "Nimmt ein Bild des Bildschirms auf",
   "Appearance": "Aussehen",
   "Clips": "Clips",
+  "Capture Settings": "Aufnahmeeinstellungen",
+  "Frames": "Bilder",
   "Instant replay": "Sofortwiederholung",
   "Also saves the end of each recording as its own clip": "Speichert zusätzlich das Ende jeder Aufnahme als eigenen Clip",
   "On clicks and typing, in new recordings": "Bei Klicks und Eingaben, in neuen Aufnahmen",

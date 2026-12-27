@@ -26,9 +26,9 @@ const tabs = [
   { id: "general", label: t("General"), icon: "language" },
   { id: "appearance", label: t("Appearance"), icon: "sparkle" },
   { id: "recording", label: t("Recording"), icon: "record" },
-  { id: "clips", label: t("Clips"), icon: "cut" },
-  { id: "export", label: t("Export"), icon: "export" },
-  { id: "keyboard", label: t("Keyboard"), icon: "keyboard" },
+  { id: "clips", label: t("Capture Settings"), icon: "cut" },
+  { id: "export", label: t("Frames"), icon: "export" },
+  { id: "keyboard", label: t("Shortcuts"), icon: "keyboard" },
   { id: "about", label: t("About"), icon: "info" },
 ] as const;
 const countdowns = [
@@ -100,7 +100,7 @@ export function SettingsView({ settings, folder, onRevealFolder, onFolderChanged
           </Callout>
         )}
       <div className="flex min-h-0 flex-1 gap-5">
-        <nav aria-label={t("Settings")} className="flex w-48 shrink-0 flex-col gap-1.5 rounded-card bg-panel p-2.5 ring-1 ring-fg/[0.08] ring-inset">
+        <nav aria-label={t("Settings")} className="flex w-52 shrink-0 flex-col self-start gap-1.5 rounded-card bg-panel p-2.5 ring-1 ring-fg/[0.08] ring-inset">
           {tabs.map(({ id, label, icon }) => (
             <button
               key={id}
