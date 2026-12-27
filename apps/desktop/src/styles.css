@@ -141,6 +141,25 @@
   }
 }
 
+/* A light under the mouse, on whatever it is over. */
+@layer utilities {
+  .mouse-light :is(.bg-panel, .bg-raised):hover {
+    background-image:
+      radial-gradient(14rem circle at var(--px) var(--py), rgb(255 45 75 / 0.16), transparent 70%),
+      linear-gradient(160deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0) 55%);
+  }
+
+  .mouse-light button:hover:not(:disabled) {
+    background-image: radial-gradient(5rem circle at var(--px) var(--py), rgb(255 255 255 / 0.16), transparent 70%);
+  }
+
+  /* The large logo leans towards the mouse; the small ones stay still. */
+  .mouse-light img[alt="Better Record"]:is([width="92"], [width="128"]) {
+    transform: perspective(600px) rotateY(calc(var(--tx, 0) * 14deg)) rotateX(calc(var(--ty, 0) * -14deg));
+    transition: transform 150ms ease-out;
+  }
+}
+
 @utility tabular {
   font-variant-numeric: tabular-nums;
 }

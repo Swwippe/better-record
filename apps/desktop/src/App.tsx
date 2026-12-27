@@ -10,6 +10,7 @@ import { LibraryView } from "./features/library/LibraryView";
 import { useLibrary } from "./features/library/useLibrary";
 import { currentChoice } from "./features/recording/lastChoice";
 import { NewRecordingView } from "./features/recording/NewRecordingView";
+import { useMouseGlow } from "./ui/useMouseGlow";
 import { useRecorder } from "./features/recording/useRecorder";
 import { SettingsView } from "./features/settings/SettingsView";
 import { useUpdate } from "./features/settings/useUpdate";
@@ -81,6 +82,7 @@ export function App() {
     automaticZooms: settings.automaticZooms,
   });
   const { status, start, clearError } = recorder;
+  useMouseGlow(settings.animations);
   const { close } = project;
   // Instant replay runs by itself whenever nothing is being recorded.
   const [replayOn, setReplayOn] = useState(false);
