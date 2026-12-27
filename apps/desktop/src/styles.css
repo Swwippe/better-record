@@ -84,6 +84,8 @@
 @layer base {
   :root {
     color-scheme: dark;
+    /* The colour of the glows, for each theme. */
+    --glow: 255 16 48;
   }
 
   html,
@@ -97,10 +99,10 @@
     overflow: hidden;
     /* The glow is what shows through the glass panels. */
     background:
-      radial-gradient(60vmax 45vmax at 0% 0%, rgb(255 16 48 / 0.34), transparent 70%),
-      radial-gradient(70vmax 50vmax at 100% 100%, rgb(235 0 40 / 0.3), transparent 70%),
-      linear-gradient(150deg, transparent 58%, rgb(255 20 55 / 0.13) 70%, transparent 82%),
-      linear-gradient(150deg, transparent 12%, rgb(255 20 55 / 0.09) 22%, transparent 34%),
+      radial-gradient(60vmax 45vmax at 0% 0%, rgb(var(--glow) / 0.34), transparent 70%),
+      radial-gradient(70vmax 50vmax at 100% 100%, rgb(var(--glow) / 0.3), transparent 70%),
+      linear-gradient(150deg, transparent 58%, rgb(var(--glow) / 0.13) 70%, transparent 82%),
+      linear-gradient(150deg, transparent 12%, rgb(var(--glow) / 0.09) 22%, transparent 34%),
       var(--color-bg);
     color: var(--color-fg);
     font-family: var(--font-sans);
@@ -145,7 +147,7 @@
 @layer utilities {
   .mouse-light :is(.bg-panel, .bg-raised):hover {
     background-image:
-      radial-gradient(14rem circle at var(--px) var(--py), rgb(255 45 75 / 0.16), transparent 70%),
+      radial-gradient(14rem circle at var(--px) var(--py), rgb(var(--glow) / 0.16), transparent 70%),
       linear-gradient(160deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0) 55%);
   }
 
@@ -201,4 +203,65 @@
     border: none;
     border-radius: 7px;
   }
+}
+
+/* The other themes; red is the one above. */
+:root[data-theme="blue"] {
+  --glow: 30 150 255;
+  --color-bg: #0a1018;
+  --color-panel: rgb(255 255 255 / 0.055);
+  --color-raised: rgb(26 40 56 / 0.84);
+  --color-accent: #0a6fd6;
+  --color-accent-hover: #1a86f0;
+  --color-accent-soft: rgb(30 150 255 / 0.22);
+  --color-accent-text: #8ecbff;
+  --color-brand-from: #1a86f0;
+  --color-brand-to: #04203f;
+  --color-block-from: #08437f;
+  --color-block-to: #0a6fd6;
+}
+
+:root[data-theme="green"] {
+  --glow: 50 255 40;
+  --color-bg: #09120a;
+  --color-panel: rgb(255 255 255 / 0.055);
+  --color-raised: rgb(26 48 30 / 0.84);
+  --color-accent: #127a22;
+  --color-accent-hover: #1a932d;
+  --color-accent-soft: rgb(50 255 40 / 0.22);
+  --color-accent-text: #8dff8a;
+  --color-brand-from: #1a932d;
+  --color-brand-to: #04260a;
+  --color-block-from: #0b4a15;
+  --color-block-to: #127a22;
+}
+
+:root[data-theme="yellow"] {
+  --glow: 255 170 0;
+  --color-bg: #141006;
+  --color-panel: rgb(255 255 255 / 0.055);
+  --color-raised: rgb(56 44 22 / 0.84);
+  --color-accent: #9c6200;
+  --color-accent-hover: #b87400;
+  --color-accent-soft: rgb(255 170 0 / 0.22);
+  --color-accent-text: #ffd36b;
+  --color-brand-from: #b87400;
+  --color-brand-to: #3a2400;
+  --color-block-from: #6b4200;
+  --color-block-to: #9c6200;
+}
+
+:root[data-theme="black"] {
+  --glow: 255 255 255;
+  --color-bg: #0c0c0e;
+  --color-panel: rgb(255 255 255 / 0.055);
+  --color-raised: rgb(40 40 44 / 0.86);
+  --color-accent: #55555e;
+  --color-accent-hover: #6a6a74;
+  --color-accent-soft: rgb(255 255 255 / 0.22);
+  --color-accent-text: #ffffff;
+  --color-brand-from: #6a6a74;
+  --color-brand-to: #141418;
+  --color-block-from: #2e2e34;
+  --color-block-to: #55555e;
 }

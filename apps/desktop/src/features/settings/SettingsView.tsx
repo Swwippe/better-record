@@ -28,6 +28,13 @@ const countdowns = [
   { value: "5", label: "5 s" },
   { value: "10", label: "10 s" },
 ] as const;
+const themes = [
+  { value: "red", label: "⚡" },
+  { value: "blue", label: "❄️" },
+  { value: "green", label: "☢️" },
+  { value: "yellow", label: "🔥" },
+  { value: "black", label: "✨" },
+] as const;
 const replays = [
   { value: "0", label: t("Off") },
   { value: "2", label: "2 min" },
@@ -114,6 +121,9 @@ export function SettingsView({ settings, folder, onRevealFolder, onFolderChanged
                 {t("Change")}
               </Button>
             </div>
+          </Row>
+          <Row icon="sparkle" title={t("Theme")} detail={t("Colors and mouse effect")}>
+            <Choice label={t("Theme")} name="theme" options={themes} settings={settings} />
           </Row>
           <Row icon="sparkle" title={t("Animations")} detail={t("Movement of pages and buttons")}>
             <Switch label={t("Animations")} name="animations" settings={settings} />
@@ -316,7 +326,7 @@ function Switch({ label, name, settings }: { label: string; name: On; settings: 
   );
 }
 
-type Named = "countdown" | "replay" | "recordingRate" | "exportResolution" | "exportRate";
+type Named = "theme" | "countdown" | "replay" | "recordingRate" | "exportResolution" | "exportRate";
 
 function Choice<K extends Named>(props: {
   label: string;

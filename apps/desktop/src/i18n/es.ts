@@ -286,6 +286,8 @@ const es: Dictionary = {
   "Saves a clip from any app": "Guarda un clip desde cualquier aplicación",
   "Show on Discord": "Mostrar en Discord",
   "Your profile says when the app is open": "Tu perfil indica cuándo la aplicación está abierta",
+  "Theme": "Tema",
+  "Colors and mouse effect": "Colores y efecto del ratón",
   "Instant replay": "Repetición instantánea",
   "Also saves the end of each recording as its own clip": "Guarda además el final de cada grabación como un clip aparte",
   "On clicks and typing, in new recordings": "En clics y escritura, en las grabaciones nuevas",
