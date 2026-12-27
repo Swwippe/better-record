@@ -8,6 +8,7 @@
 
 pub mod appearance;
 pub mod captions;
+mod clips;
 pub mod commands;
 pub mod countdown;
 mod discord;

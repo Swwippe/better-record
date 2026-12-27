@@ -25,6 +25,7 @@ pub fn start(app: &AppHandle) {
     {
         tracing::warn!("the recording shortcut {keys} does not work: {e:?}");
     }
+    crate::clips::watch(app);
     if let Some(keys) = chosen_replay(app)
         && let Err(e) = listen_replay(app, &keys)
     {
@@ -44,7 +45,7 @@ fn listen_replay(app: &AppHandle, keys: &str) -> Result<(), AppError> {
         .on_shortcut(shortcut, |_, _, event| {
             if event.state == ShortcutState::Pressed {
                 tracing::info!("replay: shortcut pressed");
-                br_engine::save_clip_now();
+                br_engine::save_clip_now(crate::clips::name());
             }
         })
         .map_err(|e| {

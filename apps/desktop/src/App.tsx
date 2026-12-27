@@ -10,6 +10,7 @@ import { LibraryView } from "./features/library/LibraryView";
 import { useLibrary } from "./features/library/useLibrary";
 import { currentChoice } from "./features/recording/lastChoice";
 import { NewRecordingView } from "./features/recording/NewRecordingView";
+import { Lightning } from "./ui/Lightning";
 import { useMouseGlow } from "./ui/useMouseGlow";
 import { useRecorder } from "./features/recording/useRecorder";
 import { SettingsView } from "./features/settings/SettingsView";
@@ -261,6 +262,7 @@ export function App() {
   return (
     <MotionConfig reducedMotion={settings.animations ? "user" : "always"}>
       <div className="relative flex h-full flex-col">
+        <Lightning enabled={settings.animations} />
         <Titlebar center={<TopNav page={view} onNavigate={setView} recorder={recorder} />}>
           {replayOn && (
             <span className="pointer-events-none fixed bottom-3 left-3 z-50 rounded-full bg-accent px-3 py-1 text-xs font-bold text-white">

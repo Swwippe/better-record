@@ -13,6 +13,7 @@ if (!root) throw new Error("index.html has no #root element");
 // `countdown.rs` and `pill.rs`.
 const countdown = /^#countdown=(\d+)-(\d+)$/.exec(window.location.hash);
 const pill = window.location.hash === "#pill";
+const toast = window.location.hash === "#toast";
 if (countdown || pill) document.body.style.background = "transparent";
 
 // The pages read their texts when they are loaded.
@@ -25,6 +26,10 @@ async function page(): Promise<ReactNode> {
   if (pill) {
     const { PillPage } = await import("./features/recording/PillPage");
     return <PillPage />;
+  }
+  if (toast) {
+    const { ToastPage } = await import("./features/recording/ToastPage");
+    return <ToastPage name={(window as { clipName?: string }).clipName ?? ""} />;
   }
   const { App } = await import("./App");
   return <App />;

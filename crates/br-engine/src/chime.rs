@@ -1,11 +1,11 @@
 //! The short sound that says a clip was saved.
 
-/// Two rising notes as a 16-bit mono WAV file.
+/// A bright rising chord that rings out, as a 16-bit mono WAV file.
 #[cfg_attr(not(windows), allow(dead_code))]
 fn wav() -> Vec<u8> {
     const RATE: u32 = 44_100;
-    const NOTE: u32 = RATE / 9;
-    let data = 2 * NOTE * 2;
+    const LENGTH: u32 = RATE * 7 / 10;
+    let data = LENGTH * 2;
     let mut out = Vec::new();
     out.extend_from_slice(b"RIFF");
     out.extend_from_slice(&(36 + data).to_le_bytes());
@@ -19,16 +19,23 @@ fn wav() -> Vec<u8> {
     out.extend_from_slice(&16u16.to_le_bytes());
     out.extend_from_slice(b"data");
     out.extend_from_slice(&data.to_le_bytes());
-    for pitch in [880.0_f32, 1318.5] {
-        for i in 0..NOTE {
-            let t = i as f32 / RATE as f32;
-            // Fades in fast and out slowly, so that it does not click.
-            let edge = (i as f32 / 200.0).min(1.0) * (1.0 - i as f32 / NOTE as f32);
-            let sample = (t * pitch * std::f32::consts::TAU).sin() * edge * 9_000.0;
-            #[expect(clippy::cast_possible_truncation, reason = "within the range of i16")]
-            let sample = sample as i16;
-            out.extend_from_slice(&sample.to_le_bytes());
-        }
+    for i in 0..LENGTH {
+        let t = i as f32 / RATE as f32;
+        let end = ((LENGTH - i) as f32 / 2_000.0).min(1.0);
+        // E, B and the E above, each struck a moment after the last.
+        let sum: f32 = [(0.0_f32, 659.25_f32), (0.07, 987.77), (0.14, 1318.5)]
+            .iter()
+            .filter(|(start, _)| t >= *start)
+            .map(|(start, pitch)| {
+                let since = t - start;
+                let phase = since * pitch * std::f32::consts::TAU;
+                let bell = phase.sin() + 0.35 * (phase * 2.0).sin() * (-since * 12.0).exp();
+                bell * (since * 400.0).min(1.0) * (-since * 6.0).exp()
+            })
+            .sum();
+        #[expect(clippy::cast_possible_truncation, reason = "clamped to the range of i16")]
+        let sample = (sum * end * 6_500.0).clamp(-32_000.0, 32_000.0) as i16;
+        out.extend_from_slice(&sample.to_le_bytes());
     }
     out
 }

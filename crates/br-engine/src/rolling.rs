@@ -25,8 +25,21 @@ const PIECE_NANOS: i64 = 10_000_000_000;
 /// Set by the clip hotkey, taken at the next keyframe.
 static CLIP_WANTED: AtomicBool = AtomicBool::new(false);
 
+/// The file name, without `.mp4`, for the clip asked for.
+static CLIP_NAME: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+/// Told each time a clip has been written.
+static ON_SAVED: std::sync::OnceLock<fn(&Path)> = std::sync::OnceLock::new();
+
+/// The first one given stays.
+pub fn on_clip_saved(told: fn(&Path)) {
+    let _ = ON_SAVED.set(told);
+}
+
 /// Saves a clip of the running replay without stopping the recording.
-pub fn save_clip_now() {
+pub fn save_clip_now(name: String) {
+    if let Ok(mut wanted) = CLIP_NAME.lock() {
+        *wanted = name;
+    }
     CLIP_WANTED.store(true, Ordering::Release);
 }
 
@@ -99,17 +112,21 @@ impl RollingVideo {
     /// thread so that the capture never waits.
     fn clip_in_background(&mut self, end: i64) -> Result<(), EngineError> {
         self.clips += 1;
-        let out = match &self.clips_folder {
-            Some(folder) => {
-                std::fs::create_dir_all(folder).map_err(|e| EngineError::io(folder, e))?;
-                // Named by the time, so that no earlier clip is written over.
-                let seconds = std::time::SystemTime::now()
-                    .duration_since(std::time::UNIX_EPOCH)
-                    .map_or(0, |d| d.as_secs());
-                folder.join(format!("clip-{seconds}.mp4"))
-            }
-            None => self.folder.with_file_name(format!("clip-{:03}.mp4", self.clips)),
-        };
+        let folder = self
+            .clips_folder
+            .clone()
+            .or_else(|| self.folder.parent().map(Path::to_path_buf));
+        let folder = folder.unwrap_or_default();
+        std::fs::create_dir_all(&folder).map_err(|e| EngineError::io(&folder, e))?;
+        let name = CLIP_NAME.lock().map(|n| n.clone()).unwrap_or_default();
+        let name = if name.is_empty() { "clip".to_owned() } else { name };
+        // Never over an earlier clip.
+        let mut out = folder.join(format!("{name}.mp4"));
+        let mut again = 2;
+        while out.exists() {
+            out = folder.join(format!("{name} ({again}).mp4"));
+            again += 1;
+        }
         // Links of its own: the originals go on being deleted as they age.
         let own = self.folder.with_file_name(format!("clip-pieces-{:03}", self.clips));
         std::fs::create_dir_all(&own).map_err(|e| EngineError::io(&own, e))?;
@@ -129,6 +146,9 @@ impl RollingVideo {
                     Ok(()) => {
                         tracing::info!("clip saved: {}", out.display());
                         crate::chime::play();
+                        if let Some(told) = ON_SAVED.get() {
+                            told(&out);
+                        }
                     }
                     Err(e) => tracing::warn!("the clip was not saved: {e}"),
                 }
