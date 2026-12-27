@@ -6,11 +6,11 @@ use std::time::Duration;
 
 use br_audio::mix::{Mixer, Tracks};
 use br_audio::{SAMPLE_RATE, wav};
+use br_codec::EncodedPacket;
 #[cfg(not(windows))]
 use br_codec::aac::{AAC_PRIMING, AacEncoder};
 #[cfg(windows)]
 use br_codec::mf::{AAC_PRIMING, AacEncoder};
-use br_codec::EncodedPacket;
 use br_core::MediaTime;
 use br_mux::AudioTrackConfig;
 use br_project::schema::AudioStyle;
@@ -154,7 +154,9 @@ impl RollingVideo {
 
     /// Finishes the piece being written and deletes the ones now too old.
     fn close(&mut self, now: i64) -> Result<(), EngineError> {
-        let Some((file, path, start)) = self.current.take() else { return Ok(()) };
+        let Some((file, path, start)) = self.current.take() else {
+            return Ok(());
+        };
         file.finish()?;
         let length = Duration::from_nanos(u64::try_from(now - start).unwrap_or(0));
         for old in self.buffer.push(path, length) {

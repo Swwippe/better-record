@@ -7,6 +7,8 @@ import * as __TAURI_EVENT from "@tauri-apps/api/event";
 
 /** Commands */
 export const commands = {
+	/** Turns the background replay on (2, 4, 5 or 10 minutes) or off (0). */
+	setBackgroundReplay: (minutes: number, options?: InvokeOptions) => typedError<boolean, AppError>(__TAURI_INVOKE("set_background_replay", { minutes }, options)),
 	/** Displays and capturable windows. */
 	listSources: (options?: InvokeOptions) => typedError<Sources_Serialize, AppError>(__TAURI_INVOKE("list_sources", undefined, options)),
 	/**
@@ -25,19 +27,17 @@ export const commands = {
 	 * was cancelled.
 	 */
 	startRecording: (source: SourceRef, sound: SoundSources, webcam: string | null, options: RecordingOptions, labels: ControlLabels, _options?: InvokeOptions) => typedError<RecordingStarted | null, AppError>(__TAURI_INVOKE("start_recording", { source, sound, webcam, options, labels }, _options)),
-	/** Turns the background replay on (2, 4, 5 or 10 minutes) or off (0). */
-	setBackgroundReplay: (minutes: number, options?: InvokeOptions) => typedError<boolean, AppError>(__TAURI_INVOKE("set_background_replay", { minutes }, options)),
 	cancelCountdown: (options?: InvokeOptions) => __TAURI_INVOKE<void>("cancel_countdown", undefined, options),
 	/** Stops the recording. `RecordingFinished` is also emitted. */
 	stopRecording: (options?: InvokeOptions) => typedError<RecordingFinished_Serialize, AppError>(__TAURI_INVOKE("stop_recording", undefined, options)),
 	/** Pauses the recording, or goes on. */
 	setRecordingPaused: (paused: boolean, options?: InvokeOptions) => typedError<null, AppError>(__TAURI_INVOKE("set_recording_paused", { paused }, options)),
 	isRecording: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("is_recording", undefined, options),
-	/** The keys that start and stop a recording, e.g. `Ctrl+Shift+F9`. */
 	/** The keys that save a replay clip. */
 	replayShortcut: (options?: InvokeOptions) => __TAURI_INVOKE<string | null>("replay_shortcut", undefined, options),
 	/** Chooses them; `None` for no shortcut. */
 	setReplayShortcut: (keys: string | null, options?: InvokeOptions) => typedError<null, AppError>(__TAURI_INVOKE("set_replay_shortcut", { keys }, options)),
+	/** The keys that start and stop a recording, e.g. `Ctrl+Shift+F9`. */
 	recordShortcut: (options?: InvokeOptions) => __TAURI_INVOKE<string | null>("record_shortcut", undefined, options),
 	/** Chooses them; `None` for no shortcut. */
 	setRecordShortcut: (keys: string | null, options?: InvokeOptions) => typedError<null, AppError>(__TAURI_INVOKE("set_record_shortcut", { keys }, options)),
@@ -656,6 +656,8 @@ export type RecordingFinished_Serialize = {
 
 /**  How a recording is made. */
 export type RecordingOptions = {
+	/**  Minutes kept as a replay clip; 0 for none. */
+	replayMinutes: number,
 	/**  Seconds counted down before it starts; 0 for none. */
 	countdown: number,
 	frameRate: ExportFrameRate,
@@ -667,8 +669,6 @@ export type RecordingOptions = {
 	drawing: boolean,
 	/**  Zooms on the clicks and the typing are added when it ends. */
 	automaticZooms: boolean,
-	/**  Minutes kept as a replay clip; 0 for none. */
-	replayMinutes: number,
 };
 
 /**  Sent about four times a second while recording. */

@@ -58,7 +58,13 @@ pub fn join<'a>(
                 // Three times the room: frames of differing length need more index.
                 let room = u32::try_from(frames.saturating_mul(3)).unwrap_or(u32::MAX);
                 let file = BufWriter::new(File::create(out)?);
-                writer = Some(ProgressiveWriter::new(file, track, usual, room, track_of_sound.clone())?);
+                writer = Some(ProgressiveWriter::new(
+                    file,
+                    track,
+                    usual,
+                    room,
+                    track_of_sound.clone(),
+                )?);
             }
             let ticks = u128::from(sample.time.saturating_sub(origin)) * u128::from(TIMESCALE)
                 / u128::from(info.timescale.max(1));

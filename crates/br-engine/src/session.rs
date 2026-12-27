@@ -303,7 +303,8 @@ impl RecordingSession {
         if config.clips_only.is_some() {
             // Replay can stay on for hours: its sound files must not grow.
             let ring = |name: &str| {
-                BundlePath::new(format!("{segment_id}/{name}.ring.wav")).map_err(|e| EngineError::Internal(e.to_string()))
+                BundlePath::new(format!("{segment_id}/{name}.ring.wav"))
+                    .map_err(|e| EngineError::Internal(e.to_string()))
             };
             seg.system = ring("system")?;
             seg.microphone = ring("microphone")?;

@@ -6,13 +6,13 @@
 //! ([`export`](mod@export)).
 
 mod backend;
+mod chime;
 pub mod export;
 mod follow;
 pub mod lock;
 pub mod playback;
 pub mod recovery;
 pub mod replay;
-mod chime;
 mod rolling;
 pub mod session;
 mod video_file;

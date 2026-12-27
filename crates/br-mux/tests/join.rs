@@ -19,9 +19,22 @@ fn joins_pieces_in_order_from_zero() {
             let mut writer = Mp4Writer::create(&path, &VideoTrackConfig::new(avcc.clone(), 10)).unwrap();
             for frame in 0..10 {
                 let time = MediaTime::from_nanos(50_000_000_000 + (piece * 10 + frame) * 100_000_000);
-                let data = [0, 0, 0, 1, if frame == 0 { 0x65 } else { 0x41 }, piece as u8 + 1, frame as u8 + 1];
+                let data = [
+                    0,
+                    0,
+                    0,
+                    1,
+                    if frame == 0 { 0x65 } else { 0x41 },
+                    u8::try_from(piece).unwrap() + 1,
+                    u8::try_from(frame).unwrap() + 1,
+                ];
                 writer
-                    .write(&VideoSample { pts: time, dts: time, keyframe: frame == 0, annex_b: &data })
+                    .write(&VideoSample {
+                        pts: time,
+                        dts: time,
+                        keyframe: frame == 0,
+                        annex_b: &data,
+                    })
                     .unwrap();
             }
             writer.finish().unwrap();
@@ -30,7 +43,9 @@ fn joins_pieces_in_order_from_zero() {
         .collect();
 
     let out = dir.path().join("clip.mp4");
-    br_mux::join(pieces.iter().map(|p| p.as_path()), &out, 10, None).unwrap().unwrap();
+    br_mux::join(pieces.iter().map(std::path::PathBuf::as_path), &out, 10, None)
+        .unwrap()
+        .unwrap();
 
     // An ordinary MP4: one index for the whole file, and no fragments.
     let bytes = std::fs::read(&out).unwrap();

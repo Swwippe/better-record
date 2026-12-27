@@ -57,7 +57,11 @@ fn listen_replay(app: &AppHandle, keys: &str) -> Result<(), AppError> {
 pub fn choose_replay(app: &AppHandle, keys: Option<String>) -> Result<(), AppError> {
     let keys = keys.unwrap_or_default();
     ignore(app);
-    let taken = if keys.is_empty() { Ok(()) } else { listen_replay(app, &keys) };
+    let taken = if keys.is_empty() {
+        Ok(())
+    } else {
+        listen_replay(app, &keys)
+    };
     let kept = taken.and_then(|()| app.state::<Preferences>().change(|v| v.replay_shortcut = keys));
     // Listen again to both, as they now are.
     ignore(app);
