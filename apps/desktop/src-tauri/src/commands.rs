@@ -34,6 +34,12 @@ async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Result<T, AppError> + S
         .map_err(|e| AppError::internal(e.to_string()))?
 }
 
+/// What Discord shows: 0 nothing, 1 open, 2 instant replay on, 3 recording.
+#[tauri::command]
+pub fn set_discord_presence(app: AppHandle, state: u8) {
+    app.state::<crate::discord::Presence>().set(state);
+}
+
 /// Turns the background replay on (2, 4, 5 or 10 minutes) or off (0).
 #[tauri::command]
 pub async fn set_background_replay(app: AppHandle, minutes: u8) -> Result<bool, AppError> {

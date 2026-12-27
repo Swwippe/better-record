@@ -10,6 +10,7 @@ pub mod appearance;
 pub mod captions;
 pub mod commands;
 pub mod countdown;
+mod discord;
 pub mod dto;
 pub mod editing;
 pub mod error;
@@ -108,6 +109,7 @@ pub fn run() {
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(recording::Recorder::default())
         .manage(recording::Background::default())
+        .manage(discord::Presence::default())
         .manage(export::Exporter::default())
         .manage(captions::Captioner::default())
         .manage(privacy::Searcher::default())

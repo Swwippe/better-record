@@ -10,6 +10,8 @@ export type Values = {
   replay: "0" | "2" | "4" | "5" | "10";
   /** Images recorded per second. */
   recordingRate: ExportFrameRate;
+  /** The app shows on the Discord profile. */
+  discord: boolean;
   /** The app leaves the screen while it records. */
   minimize: boolean;
   /** With several displays, the recording goes to the one where the pointer is. */
@@ -32,6 +34,7 @@ const defaults: Values = {
   countdown: "3",
   replay: "0",
   recordingRate: "fps60",
+  discord: true,
   minimize: true,
   followPointer: false,
   drawing: false,
@@ -49,6 +52,7 @@ const allowed: { readonly [K in keyof Values]: readonly Values[K][] } = {
   countdown: ["0", "3", "5", "10"],
   replay: ["0", "2", "4", "5", "10"],
   recordingRate: ["fps30", "fps60"],
+  discord: [true, false],
   minimize: [true, false],
   followPointer: [true, false],
   drawing: [true, false],
@@ -74,6 +78,7 @@ export function readSettings(get: (key: string) => string | null): Values {
     countdown: read("countdown", get("countdown")),
     replay: read("replay", get("replay")),
     recordingRate: read("recordingRate", get("recordingRate")),
+    discord: read("discord", get("discord")),
     minimize: read("minimize", get("minimize")),
     followPointer: read("followPointer", get("followPointer")),
     drawing: read("drawing", get("drawing")),

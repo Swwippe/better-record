@@ -284,6 +284,8 @@ const pt: Dictionary = {
   "Automatic zooms": "Zooms automáticos",
   "Instant replay shortcut": "Atalho da repetição instantânea",
   "Saves a clip from any app": "Guarda um clipe a partir de qualquer aplicação",
+  "Show on Discord": "Mostrar no Discord",
+  "Your profile says when the app is open": "O seu perfil indica quando a aplicação está aberta",
   "Instant replay": "Repetição instantânea",
   "Also saves the end of each recording as its own clip": "Guarda também o fim de cada gravação como um clipe separado",
   "On clicks and typing, in new recordings": "Em cliques e escrita, nas novas gravações",

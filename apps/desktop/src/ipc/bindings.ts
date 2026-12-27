@@ -9,6 +9,8 @@ import * as __TAURI_EVENT from "@tauri-apps/api/event";
 export const commands = {
 	/** Turns the background replay on (2, 4, 5 or 10 minutes) or off (0). */
 	setBackgroundReplay: (minutes: number, options?: InvokeOptions) => typedError<boolean, AppError>(__TAURI_INVOKE("set_background_replay", { minutes }, options)),
+	/** What Discord shows: 0 nothing, 1 open, 2 instant replay on, 3 recording. */
+	setDiscordPresence: (state: number, options?: InvokeOptions) => __TAURI_INVOKE<void>("set_discord_presence", { state }, options),
 	/** Displays and capturable windows. */
 	listSources: (options?: InvokeOptions) => typedError<Sources_Serialize, AppError>(__TAURI_INVOKE("list_sources", undefined, options)),
 	/**

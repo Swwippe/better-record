@@ -97,6 +97,11 @@ export function App() {
     };
   }, []);
   const replayMinutes = status === "idle" ? Number(settings.replay) : 0;
+  const busy = status !== "idle";
+  const presence = !settings.discord ? 0 : busy ? 3 : replayOn ? 2 : 1;
+  useEffect(() => {
+    void commands.setDiscordPresence(presence);
+  }, [presence]);
   useEffect(() => {
     call(commands.setBackgroundReplay(replayMinutes))
       .then(setReplayOn)

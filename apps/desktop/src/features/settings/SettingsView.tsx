@@ -152,6 +152,9 @@ export function SettingsView({ settings, folder, onRevealFolder, onFolderChanged
           <Row icon="record" title={t("Frame rate")} detail={t("Images recorded per second")}>
             <Choice label={t("Frame rate")} name="recordingRate" options={rates} settings={settings} />
           </Row>
+          <Row icon="window" title={t("Show on Discord")} detail={t("Your profile says when the app is open")}>
+            <Switch label={t("Show on Discord")} name="discord" settings={settings} />
+          </Row>
           <Row
             icon="window"
             title={t("Minimize while recording")}
@@ -299,7 +302,7 @@ function UpdateButton({ updating: { state, check, install } }: { updating: Updat
   );
 }
 
-type On = "updates" | "animations" | "minimize" | "automaticZooms" | "openEditor";
+type On = "discord" | "updates" | "animations" | "minimize" | "automaticZooms" | "openEditor";
 
 function Switch({ label, name, settings }: { label: string; name: On; settings: Settings }) {
   return (

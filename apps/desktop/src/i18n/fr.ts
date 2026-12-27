@@ -282,6 +282,8 @@ const fr = {
   "Automatic zooms": "Zooms automatiques",
   "Instant replay shortcut": "Raccourci du replay instantané",
   "Saves a clip from any app": "Enregistre un clip depuis n’importe quelle application",
+  "Show on Discord": "Afficher sur Discord",
+  "Your profile says when the app is open": "Votre profil indique quand l’application est ouverte",
   "Instant replay": "Replay instantané",
   "Also saves the end of each recording as its own clip": "Enregistre aussi la fin de chaque enregistrement dans un clip séparé",
   "On clicks and typing, in new recordings": "Sur les clics et la saisie, dans les nouveaux enregistrements",
