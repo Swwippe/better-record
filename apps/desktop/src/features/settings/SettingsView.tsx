@@ -156,6 +156,9 @@ export function SettingsView({ settings, folder, onRevealFolder, onFolderChanged
           <Row icon="record" title={t("Instant replay")} detail={t("Also saves the end of each recording as its own clip")}>
             <Choice label={t("Instant replay")} name="replay" options={replays} settings={settings} />
           </Row>
+          <Row icon="keyboard" title={t("Screenshot shortcut")} detail={t("Takes a picture of the screen")}>
+            <ShortcutField screenshot onError={failed} />
+          </Row>
           <Row icon="keyboard" title={t("Instant replay shortcut")} detail={t("Saves a clip from any app")}>
             <ShortcutField replay onError={failed} />
           </Row>

@@ -16,6 +16,8 @@ use crate::recording::Recorder;
 pub const DEFAULT: &str = "Ctrl+Shift+F9";
 /// The one that saves a replay clip.
 pub const REPLAY_DEFAULT: &str = "Alt+F10";
+/// The one that takes a screenshot.
+pub const SCREENSHOT_DEFAULT: &str = "F7";
 
 /// Listens to the chosen keys. The app works without them: another one may
 /// already have taken them.
@@ -26,6 +28,11 @@ pub fn start(app: &AppHandle) {
         tracing::warn!("the recording shortcut {keys} does not work: {e:?}");
     }
     crate::clips::watch(app);
+    if let Some(keys) = chosen_screenshot(app)
+        && let Err(e) = listen_screenshot(app, &keys)
+    {
+        tracing::warn!("the screenshot shortcut {keys} does not work: {e:?}");
+    }
     if let Some(keys) = chosen_replay(app)
         && let Err(e) = listen_replay(app, &keys)
     {
@@ -65,6 +72,42 @@ pub fn choose_replay(app: &AppHandle, keys: Option<String>) -> Result<(), AppErr
     };
     let kept = taken.and_then(|()| app.state::<Preferences>().change(|v| v.replay_shortcut = keys));
     // Listen again to both, as they now are.
+    ignore(app);
+    start(app);
+    kept
+}
+
+/// The keys that take a screenshot, if there are some.
+pub fn chosen_screenshot(app: &AppHandle) -> Option<String> {
+    let keys = app.state::<Preferences>().get().screenshot_shortcut;
+    (!keys.is_empty()).then_some(keys)
+}
+
+fn listen_screenshot(app: &AppHandle, keys: &str) -> Result<(), AppError> {
+    let shortcut = parse(keys)?;
+    app.global_shortcut()
+        .on_shortcut(shortcut, |app, _, event| {
+            if event.state == ShortcutState::Pressed {
+                crate::screenshot::take(app);
+            }
+        })
+        .map_err(|e| {
+            tracing::info!("{keys}: {e}");
+            AppError::new(ErrorCode::Unsupported, "another app already uses this shortcut")
+        })
+}
+
+/// Chooses other keys for screenshots, or none.
+pub fn choose_screenshot(app: &AppHandle, keys: Option<String>) -> Result<(), AppError> {
+    let keys = keys.unwrap_or_default();
+    ignore(app);
+    let taken = if keys.is_empty() {
+        Ok(())
+    } else {
+        listen_screenshot(app, &keys)
+    };
+    let kept = taken.and_then(|()| app.state::<Preferences>().change(|v| v.screenshot_shortcut = keys));
+    // Listen again to all of them, as they now are.
     ignore(app);
     start(app);
     kept

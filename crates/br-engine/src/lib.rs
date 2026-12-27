@@ -7,6 +7,11 @@
 
 mod backend;
 mod chime;
+
+/// The sound that says something was saved.
+pub fn play_chime() {
+    chime::play();
+}
 pub mod export;
 mod follow;
 mod import;

@@ -28,6 +28,7 @@ pub mod preferences;
 pub mod privacy;
 pub mod project;
 pub mod recording;
+mod screenshot;
 pub mod sharing;
 pub mod shortcut;
 pub mod sources;

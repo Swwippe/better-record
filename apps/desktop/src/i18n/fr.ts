@@ -287,6 +287,8 @@ const fr = {
   "Theme": "Thème",
   "Colors and mouse effect": "Couleurs et effet de la souris",
   "Import video": "Importer une vidéo",
+  "Screenshot shortcut": "Raccourci de capture d’écran",
+  "Takes a picture of the screen": "Prend une image de l’écran",
   "Instant replay": "Replay instantané",
   "Also saves the end of each recording as its own clip": "Enregistre aussi la fin de chaque enregistrement dans un clip séparé",
   "On clicks and typing, in new recordings": "Sur les clics et la saisie, dans les nouveaux enregistrements",

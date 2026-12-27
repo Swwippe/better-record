@@ -23,6 +23,8 @@ pub struct Values {
     pub record_shortcut: String,
     /// The keys that save a replay clip; empty for none.
     pub replay_shortcut: String,
+    /// The keys that take a screenshot; empty for none.
+    pub screenshot_shortcut: String,
 }
 
 impl Default for Values {
@@ -32,6 +34,7 @@ impl Default for Values {
             smooth_animations: false,
             record_shortcut: crate::shortcut::DEFAULT.into(),
             replay_shortcut: crate::shortcut::REPLAY_DEFAULT.into(),
+            screenshot_shortcut: crate::shortcut::SCREENSHOT_DEFAULT.into(),
         }
     }
 }

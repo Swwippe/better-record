@@ -84,8 +84,21 @@ fn saved(path: &Path) {
         .file_stem()
         .map(|s| s.to_string_lossy().into_owned())
         .unwrap_or_default();
-    if let Err(e) = show(app, &name) {
-        tracing::warn!("the clip pop-up could not be shown: {e}");
+    popup_named(app, "⚡ Clip saved", &name);
+}
+
+/// The same pop-up for another saved file.
+pub(crate) fn popup(app: &AppHandle, title: &str, path: &Path) {
+    let name = path
+        .file_stem()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    popup_named(app, title, &name);
+}
+
+fn popup_named(app: &AppHandle, title: &str, name: &str) {
+    if let Err(e) = show(app, title, name) {
+        tracing::warn!("the pop-up could not be shown: {e}");
         return;
     }
     std::thread::sleep(Duration::from_secs(5));
@@ -94,11 +107,15 @@ fn saved(path: &Path) {
     }
 }
 
-fn show(app: &AppHandle, name: &str) -> tauri::Result<()> {
+fn show(app: &AppHandle, title: &str, name: &str) -> tauri::Result<()> {
     if let Some(old) = app.get_webview_window(LABEL) {
         old.destroy()?;
     }
-    let script = format!("window.clipName = {};", serde_json::Value::from(name));
+    let script = format!(
+        "window.clipTitle = {}; window.clipName = {};",
+        serde_json::Value::from(title),
+        serde_json::Value::from(name)
+    );
     let window = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("index.html#toast".into()))
         .additional_browser_args(&crate::webview::arguments(app.state::<crate::webview::Gpu>().0))
         .initialization_script(script)

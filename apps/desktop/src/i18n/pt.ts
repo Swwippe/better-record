@@ -289,6 +289,8 @@ const pt: Dictionary = {
   "Theme": "Tema",
   "Colors and mouse effect": "Cores e efeito do rato",
   "Import video": "Importar vídeo",
+  "Screenshot shortcut": "Atalho de captura de ecrã",
+  "Takes a picture of the screen": "Tira uma imagem do ecrã",
   "Instant replay": "Repetição instantânea",
   "Also saves the end of each recording as its own clip": "Guarda também o fim de cada gravação como um clipe separado",
   "On clicks and typing, in new recordings": "Em cliques e escrita, nas novas gravações",

@@ -203,6 +203,18 @@ pub async fn ignore_record_shortcut(app: AppHandle) -> Result<(), AppError> {
     .await
 }
 
+/// The keys that take a screenshot.
+#[tauri::command]
+pub fn screenshot_shortcut(app: AppHandle) -> Option<String> {
+    crate::shortcut::chosen_screenshot(&app)
+}
+
+/// Chooses them; `None` for no shortcut.
+#[tauri::command]
+pub async fn set_screenshot_shortcut(app: AppHandle, keys: Option<String>) -> Result<(), AppError> {
+    blocking(move || crate::shortcut::choose_screenshot(&app, keys)).await
+}
+
 /// The keys that save a replay clip.
 #[tauri::command]
 pub fn replay_shortcut(app: AppHandle) -> Option<String> {

@@ -35,6 +35,10 @@ export const commands = {
 	/** Pauses the recording, or goes on. */
 	setRecordingPaused: (paused: boolean, options?: InvokeOptions) => typedError<null, AppError>(__TAURI_INVOKE("set_recording_paused", { paused }, options)),
 	isRecording: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("is_recording", undefined, options),
+	/** The keys that take a screenshot. */
+	screenshotShortcut: (options?: InvokeOptions) => __TAURI_INVOKE<string | null>("screenshot_shortcut", undefined, options),
+	/** Chooses them; `None` for no shortcut. */
+	setScreenshotShortcut: (keys: string | null, options?: InvokeOptions) => typedError<null, AppError>(__TAURI_INVOKE("set_screenshot_shortcut", { keys }, options)),
 	/** The keys that save a replay clip. */
 	replayShortcut: (options?: InvokeOptions) => __TAURI_INVOKE<string | null>("replay_shortcut", undefined, options),
 	/** Chooses them; `None` for no shortcut. */

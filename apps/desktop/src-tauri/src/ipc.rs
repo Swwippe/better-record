@@ -28,6 +28,8 @@ pub fn builder() -> Builder<tauri::Wry> {
             commands::stop_recording,
             commands::set_recording_paused,
             commands::is_recording,
+            commands::screenshot_shortcut,
+            commands::set_screenshot_shortcut,
             commands::replay_shortcut,
             commands::set_replay_shortcut,
             commands::record_shortcut,
