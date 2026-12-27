@@ -13,9 +13,9 @@
   --color-current: currentColor;
 
   /* Surfaces, darkest first. `bg` is also the preview's surround. */
-  --color-bg: #17161b;
-  --color-panel: rgb(255 255 255 / 0.055);
-  --color-raised: rgb(52 47 58 / 0.82);
+  --color-bg: #140a0d;
+  --color-panel: rgb(255 225 230 / 0.055);
+  --color-raised: rgb(52 28 34 / 0.84);
   --color-hover: rgb(255 255 255 / 0.11);
   --color-active: rgb(255 255 255 / 0.17);
 
@@ -28,16 +28,16 @@
   --color-fg-faint: #5b5b64;
 
   /* The accent: the main action, the selection, slider values. */
-  --color-accent: #d11f2d;
-  --color-accent-hover: #e32b3a;
-  --color-accent-soft: rgb(230 40 55 / 0.2);
-  --color-accent-text: #ff9a9f;
-  --color-brand-from: #f0303d;
-  --color-brand-to: #96101c;
+  --color-accent: #e00a2a;
+  --color-accent-hover: #f5183a;
+  --color-accent-soft: rgb(255 20 50 / 0.22);
+  --color-accent-text: #ff8f9c;
+  --color-brand-from: #ff1438;
+  --color-brand-to: #7a0012;
 
   /* Timeline blocks. */
-  --color-block-from: #8f101b;
-  --color-block-to: #d92a37;
+  --color-block-from: #7d0716;
+  --color-block-to: #ea1533;
 
   --color-record: #f0444b;
   --color-record-hover: #f65f65;
@@ -97,8 +97,10 @@
     overflow: hidden;
     /* The glow is what shows through the glass panels. */
     background:
-      radial-gradient(60vmax 50vmax at 0% 0%, rgb(225 35 55 / 0.22), transparent 70%),
-      radial-gradient(55vmax 45vmax at 100% 100%, rgb(150 30 80 / 0.2), transparent 70%),
+      radial-gradient(60vmax 45vmax at 0% 0%, rgb(255 16 48 / 0.34), transparent 70%),
+      radial-gradient(70vmax 50vmax at 100% 100%, rgb(235 0 40 / 0.3), transparent 70%),
+      linear-gradient(150deg, transparent 58%, rgb(255 20 55 / 0.13) 70%, transparent 82%),
+      linear-gradient(150deg, transparent 12%, rgb(255 20 55 / 0.09) 22%, transparent 34%),
       var(--color-bg);
     color: var(--color-fg);
     font-family: var(--font-sans);

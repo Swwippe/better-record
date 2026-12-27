@@ -55,11 +55,11 @@ const OPEN_TIMEOUT: Duration = Duration::from_secs(30);
 const CLOSE_TIMEOUT: Duration = Duration::from_secs(10);
 /// Player state events while playing.
 const STATE_PERIOD: Duration = Duration::from_millis(66);
-/// The app background (#17161b) in linear light, around the canvas.
+/// The app background (#140a0d) in linear light, around the canvas.
 const CLEAR: wgpu::Color = wgpu::Color {
-    r: 0.008_568,
-    g: 0.008_023,
-    b: 0.010_960,
+    r: 0.006_995,
+    g: 0.003_035,
+    b: 0.004_025,
     a: 1.0,
 };
 
