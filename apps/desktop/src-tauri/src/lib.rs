@@ -12,12 +12,12 @@ mod clips;
 pub mod commands;
 pub mod countdown;
 mod discord;
-mod game;
 pub mod dto;
 pub mod editing;
 pub mod error;
 pub mod events;
 pub mod export;
+mod game;
 pub mod ipc;
 pub mod library;
 #[cfg(target_os = "linux")]
