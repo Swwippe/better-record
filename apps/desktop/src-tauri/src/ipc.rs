@@ -56,6 +56,7 @@ pub fn builder() -> Builder<tauri::Wry> {
             commands::rename_media,
             commands::delete_media,
             commands::edit_media,
+            commands::save_gif,
             commands::open_project,
             commands::close_project,
             commands::set_appearance,

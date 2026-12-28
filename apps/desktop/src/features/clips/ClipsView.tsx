@@ -5,11 +5,13 @@ import { t } from "../../i18n";
 import { call, commands } from "../../ipc";
 import type { MediaItem } from "../../ipc/bindings";
 import { formatClock } from "../../lib/time";
+import { GifMaker } from "./GifMaker";
 
 const filters = [
   { id: "all", label: t("All") },
   { id: "clips", label: t("Clips") },
   { id: "screenshots", label: t("Screenshots") },
+  { id: "gifs", label: "GIFs" },
 ] as const;
 
 type Props = { onEdit: (bundle: string) => void; onError: (e: unknown) => void };
@@ -19,6 +21,7 @@ export function ClipsView({ onEdit, onError }: Props) {
   const [items, setItems] = useState<MediaItem[] | null>(null);
   const [filter, setFilter] = useState<(typeof filters)[number]["id"]>("all");
   const [open, setOpen] = useState<MediaItem | null>(null);
+  const [gif, setGif] = useState<MediaItem | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
   const refresh = useCallback(() => {
@@ -36,7 +39,8 @@ export function ClipsView({ onEdit, onError }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const shown = (items ?? []).filter((i) => filter === "all" || i.screenshot === (filter === "screenshots"));
+  const kind = (i: MediaItem) => (i.path.endsWith(".gif") ? "gifs" : i.screenshot ? "screenshots" : "clips");
+  const shown = (items ?? []).filter((i) => filter === "all" || kind(i) === filter);
 
   return (
     <div className="flex h-full flex-col gap-4 px-8 pt-4 pb-6">
@@ -67,6 +71,9 @@ export function ClipsView({ onEdit, onError }: Props) {
               setOpen(item);
             }}
             onChanged={refresh}
+            onGif={() => {
+              setGif(item);
+            }}
             onError={onError}
             onEdit={() => {
               setBusy(item.path);
@@ -80,6 +87,20 @@ export function ClipsView({ onEdit, onError }: Props) {
           />
         ))}
       </div>
+      {gif && (
+        <GifMaker
+          item={gif}
+          onError={onError}
+          onClose={() => {
+            setGif(null);
+          }}
+          onDone={() => {
+            setGif(null);
+            setFilter("gifs");
+            refresh();
+          }}
+        />
+      )}
       {open && (
         <div
           role="dialog"
@@ -115,13 +136,14 @@ type CardProps = {
   busy: boolean;
   onOpen: () => void;
   onEdit: () => void;
+  onGif: () => void;
   onChanged: () => void;
   onError: (e: unknown) => void;
 };
 
 const action = "rounded-md bg-panel px-2 py-1 text-xs font-semibold text-fg-muted hover:bg-hover hover:text-fg";
 
-function Card({ item, busy, onOpen, onEdit, onChanged, onError }: CardProps) {
+function Card({ item, busy, onOpen, onEdit, onGif, onChanged, onError }: CardProps) {
   const [length, setLength] = useState<number | null>(null);
   const [name, setName] = useState<string | null>(null);
   const [sure, setSure] = useState(false);
@@ -193,6 +215,11 @@ function Card({ item, busy, onOpen, onEdit, onChanged, onError }: CardProps) {
         >
           {t("Folder")}
         </button>
+        {!item.screenshot && (
+          <button type="button" className={action} onClick={onGif}>
+            GIF
+          </button>
+        )}
         {!item.screenshot && (
           <button type="button" className={action} disabled={busy} onClick={onEdit}>
             {busy ? "…" : t("Edit")}

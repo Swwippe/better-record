@@ -25,13 +25,14 @@ fn failed(what: &str, e: impl std::fmt::Display) -> AppError {
     AppError::new(ErrorCode::Io, format!("{what}: {e}"))
 }
 
-/// The folder of clips, then the folder of screenshots.
-fn folders(app: &AppHandle) -> Result<[(PathBuf, &'static str); 2], AppError> {
+/// The folders of clips, screenshots and GIFs, and what each holds.
+fn folders(app: &AppHandle) -> Result<[(PathBuf, &'static str); 3], AppError> {
     let clips = crate::recording::new_bundle_path(app)?.with_file_name("Clips");
     let pictures = app.path().picture_dir().map_err(|e| failed("no pictures folder", e))?;
     Ok([
         (clips, "mp4"),
         (pictures.join("Better Record").join("Screenshots"), "png"),
+        (pictures.join("Better Record").join("GIFs"), "gif"),
     ])
 }
 
@@ -59,13 +60,30 @@ pub(crate) fn list(app: &AppHandle) -> Result<Vec<MediaItem>, AppError> {
                     .map(|s| s.to_string_lossy().into_owned())
                     .unwrap_or_default(),
                 path: path.display().to_string(),
-                screenshot: ending == "png",
+                screenshot: ending != "mp4",
                 modified_ms: since.map_or(0.0, |d| d.as_secs_f64() * 1000.0),
             });
         }
     }
     items.sort_by(|a, b| b.modified_ms.total_cmp(&a.modified_ms));
     Ok(items)
+}
+
+/// Saves a GIF made from the clip called `name`; never over another.
+pub(crate) fn save_gif(app: &AppHandle, name: &str, bytes: &[u8]) -> Result<(), AppError> {
+    let [_, _, (folder, _)] = folders(app)?;
+    // Only the last part, whatever was asked for.
+    let name = Path::new(name)
+        .file_name()
+        .map_or_else(|| "clip".into(), |n| n.to_string_lossy().into_owned());
+    std::fs::create_dir_all(&folder).map_err(|e| failed("cannot make the folder", e))?;
+    let mut to = folder.join(format!("{name}.gif"));
+    let mut again = 2;
+    while to.exists() {
+        to = folder.join(format!("{name} ({again}).gif"));
+        again += 1;
+    }
+    std::fs::write(to, bytes).map_err(|e| failed("cannot save the GIF", e))
 }
 
 /// `path` if it is a file of ours: nothing else is renamed or deleted from here.
@@ -76,7 +94,7 @@ fn ours(app: &AppHandle, path: &Path) -> Result<PathBuf, AppError> {
     if inside && path.is_file() {
         Ok(path.to_owned())
     } else {
-        Err(AppError::new(ErrorCode::InvalidData, "not a clip or a screenshot"))
+        Err(AppError::new(ErrorCode::InvalidData, "not a clip, screenshot or GIF"))
     }
 }
 

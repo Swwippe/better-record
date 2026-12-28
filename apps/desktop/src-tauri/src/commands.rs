@@ -353,6 +353,12 @@ pub async fn delete_media(app: AppHandle, path: String) -> Result<(), AppError> 
     blocking(move || crate::media::delete(&app, std::path::Path::new(&path))).await
 }
 
+/// Saves a GIF made from a clip.
+#[tauri::command]
+pub async fn save_gif(app: AppHandle, name: String, bytes: Vec<u8>) -> Result<(), AppError> {
+    blocking(move || crate::media::save_gif(&app, &name, &bytes)).await
+}
+
 /// Makes a recording of a clip, to edit; its path.
 #[tauri::command]
 pub async fn edit_media(app: AppHandle, path: String) -> Result<String, AppError> {

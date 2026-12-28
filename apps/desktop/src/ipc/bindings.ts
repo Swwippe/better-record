@@ -104,6 +104,8 @@ export const commands = {
 	deleteMedia: (path: string, options?: InvokeOptions) => typedError<null, AppError>(__TAURI_INVOKE("delete_media", { path }, options)),
 	/** Makes a recording of a clip, to edit; its path. */
 	editMedia: (path: string, options?: InvokeOptions) => typedError<string, AppError>(__TAURI_INVOKE("edit_media", { path }, options)),
+	/** Saves a GIF made from a clip. */
+	saveGif: (name: string, bytes: number[], options?: InvokeOptions) => typedError<null, AppError>(__TAURI_INVOKE("save_gif", { name, bytes }, options)),
 	/**
 	 * Opens a bundle in the preview, repairing it first if a crash left it
 	 * recording.
