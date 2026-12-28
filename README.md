@@ -162,7 +162,7 @@ The webcam on Linux and macOS has not been tried with a real camera yet.
 
 ## Building it
 
-You need:
+You need everything below!:
 
 - [Rust](https://rustup.rs) (the right version installs itself)
 - [Node](https://nodejs.org) 25 and [pnpm](https://pnpm.io)
