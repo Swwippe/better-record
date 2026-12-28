@@ -12,6 +12,7 @@ mod clips;
 pub mod commands;
 pub mod countdown;
 mod discord;
+mod game;
 pub mod dto;
 pub mod editing;
 pub mod error;
@@ -33,6 +34,7 @@ mod screenshot;
 pub mod sharing;
 pub mod shortcut;
 pub mod sources;
+mod taskbar;
 pub mod thumbnail;
 #[cfg(target_os = "linux")]
 mod tray;
@@ -132,6 +134,7 @@ pub fn run() {
                 .additional_browser_args(&webview::arguments(preferences.get().smooth_animations))
                 .build()?;
             // What this run started with: a change applies to the next one.
+            taskbar::set_icon(&window);
             app.manage(webview::Gpu(preferences.get().smooth_animations));
             app.manage(preferences);
             #[cfg(target_os = "linux")]

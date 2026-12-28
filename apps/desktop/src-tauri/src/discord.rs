@@ -35,37 +35,60 @@ impl Presence {
     }
 }
 
+/// A game seen in front, kept until it closes.
+#[derive(Clone, PartialEq)]
+struct Game {
+    process: u32,
+    name: String,
+    /// Seconds since 1970 when it was first seen.
+    since: u64,
+}
+
+/// The game in front, or else the one already known if it is still running.
+fn playing(known: Option<Game>) -> Option<Game> {
+    if let Some((process, path)) = crate::game::in_front()
+        && let Some(name) = crate::game::name_from_path(&path)
+    {
+        if known.as_ref().is_some_and(|g| g.name == name) {
+            return known.map(|g| Game { process, ..g });
+        }
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+        let since = now.map_or(0, |d| d.as_secs());
+        return Some(Game { process, name, since });
+    }
+    known.filter(|g| crate::game::program(g.process).is_some())
+}
+
 /// Keeps Discord up to date, and tries again while it is not running.
 fn run(wanted: &AtomicU8) {
     let mut pipe = None;
-    let mut shown = 0;
+    let mut shown = (0, None);
+    let mut game = None;
     let mut waited = 0_u32;
     loop {
         let state = wanted.load(Ordering::Acquire);
         // Sent again now and then, to notice a Discord that was restarted.
         waited += 1;
+        game = playing(game);
         if state == 0 {
             pipe = None;
-            shown = 0;
-        } else if state != shown || waited >= 30 {
+            shown = (0, None);
+        } else if (state, &game) != (shown.0, &shown.1) || waited >= 30 {
             waited = 0;
             let mut open = pipe.take().or_else(connect);
+            shown = (0, None);
             if let Some(link) = open.as_mut() {
-                match send(link, FRAME, &activity(state)) {
+                match send(link, FRAME, &activity(state, game.as_ref())) {
                     Ok(()) => {
-                        shown = state;
+                        shown = (state, game.clone());
                         pipe = open;
                     }
-                    Err(e) => {
-                        tracing::debug!("Discord: {e}");
-                        shown = 0;
-                    }
+                    Err(e) => tracing::debug!("Discord: {e}"),
                 }
-            } else {
-                shown = 0;
             }
         }
-        std::thread::sleep(Duration::from_secs(1));
+        // Discord takes a change every few seconds at most.
+        std::thread::sleep(Duration::from_secs(3));
     }
 }
 
@@ -86,22 +109,36 @@ fn connect() -> Option<std::fs::File> {
     })
 }
 
-fn activity(state: u8) -> serde_json::Value {
-    let doing = match state {
+/// Where friends can get the app.
+const DOWNLOAD: &str = "https://github.com/Swwippe/better-record/releases/latest";
+
+fn activity(state: u8, game: Option<&Game>) -> serde_json::Value {
+    let verb = match state {
         3 => "Recording",
-        2 => "Instant replay on",
-        _ => "Ready to record",
+        2 => "Clipping",
+        _ => "Playing",
     };
+    let mut activity = serde_json::json!({
+        "details": match state {
+            3 => "Recording",
+            2 => "Instant replay on",
+            _ => "Ready to record",
+        },
+        "assets": { "large_image": "logo", "large_text": "Better Record" },
+        "buttons": [{ "label": "Download Better Record", "url": DOWNLOAD }],
+    });
+    if let Some(game) = game {
+        // Discord's limit for each line is 128.
+        let name: String = game.name.chars().take(80).collect();
+        activity["name"] = format!("{name} with Better Record").into();
+        activity["details"] = format!("{verb} {name}").into();
+        activity["state"] = "with Better Record".into();
+        activity["timestamps"] = serde_json::json!({ "start": game.since });
+    }
     serde_json::json!({
         "cmd": "SET_ACTIVITY",
         "nonce": format!("{state}"),
-        "args": {
-            "pid": std::process::id(),
-            "activity": {
-                "details": doing,
-                "assets": { "large_image": "logo", "large_text": "Better Record" },
-            },
-        },
+        "args": { "pid": std::process::id(), "activity": activity },
     })
 }
 
@@ -134,7 +171,7 @@ mod tests {
 
     #[test]
     fn a_message_says_its_kind_and_length() {
-        let bytes = frame(FRAME, &activity(3));
+        let bytes = frame(FRAME, &activity(3, None));
         assert_eq!(bytes[..4], [1, 0, 0, 0]);
         assert_eq!(bytes.len() - 8, usize::from(u16::from_le_bytes([bytes[4], bytes[5]])));
         assert!(String::from_utf8_lossy(&bytes[8..]).contains("Recording"));
