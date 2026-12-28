@@ -209,7 +209,7 @@ fn check_title(title: &str) -> Result<(), AppError> {
 }
 
 #[cfg(target_os = "linux")]
-fn recycle(path: &Path) -> Result<(), AppError> {
+pub(crate) fn recycle(path: &Path) -> Result<(), AppError> {
     use gtk::gio::prelude::FileExt;
     gtk::gio::File::for_path(path)
         .trash(gtk::gio::Cancellable::NONE)
@@ -222,7 +222,7 @@ fn recycle(path: &Path) -> Result<(), AppError> {
 }
 
 #[cfg(target_os = "macos")]
-fn recycle(path: &Path) -> Result<(), AppError> {
+pub(crate) fn recycle(path: &Path) -> Result<(), AppError> {
     use objc2_foundation::{NSFileManager, NSURL};
     let url = NSURL::from_directory_path(path).ok_or_else(|| AppError::internal("not a whole path"))?;
     NSFileManager::defaultManager()
@@ -239,7 +239,7 @@ fn recycle(path: &Path) -> Result<(), AppError> {
 }
 
 #[cfg(windows)]
-fn recycle(path: &Path) -> Result<(), AppError> {
+pub(crate) fn recycle(path: &Path) -> Result<(), AppError> {
     use std::os::windows::ffi::OsStrExt;
     use windows::Win32::UI::Shell::{
         FO_DELETE, FOF_ALLOWUNDO, FOF_NOCONFIRMATION, FOF_NOERRORUI, FOF_SILENT, FOF_WANTNUKEWARNING, SHFILEOPSTRUCTW,

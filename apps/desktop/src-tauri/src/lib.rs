@@ -22,6 +22,7 @@ pub mod library;
 #[cfg(target_os = "linux")]
 mod linux;
 pub mod log;
+mod media;
 pub mod picture;
 pub mod pill;
 pub mod preferences;

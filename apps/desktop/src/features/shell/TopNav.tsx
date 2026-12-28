@@ -5,12 +5,13 @@ import { cn, Icon, spring, type IconName } from "../../ui";
 import type { RecorderState } from "../recording/useRecorder";
 import { t } from "../../i18n";
 
-export type Page = "library" | "record" | "settings";
+export type Page = "library" | "clips" | "record" | "settings";
 
 type Tab = Exclude<Page, "record">;
 
 const tabs: readonly { page: Tab; label: string; icon: IconName }[] = [
   { page: "library", label: t("Library"), icon: "home" },
+  { page: "clips", label: t("Clips"), icon: "play" },
   { page: "settings", label: t("Settings"), icon: "settings" },
 ];
 

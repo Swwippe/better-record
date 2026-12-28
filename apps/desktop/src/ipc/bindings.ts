@@ -96,6 +96,14 @@ export const commands = {
 	pickProject: (title: string, options?: InvokeOptions) => typedError<string | null, AppError>(__TAURI_INVOKE("pick_project", { title }, options)),
 	/** Asks for a video and makes a recording of it. `None` if none was chosen. */
 	importVideo: (title: string, options?: InvokeOptions) => typedError<string | null, AppError>(__TAURI_INVOKE("import_video", { title }, options)),
+	/** The clips and screenshots, newest first. */
+	listMedia: (options?: InvokeOptions) => typedError<MediaItem[], AppError>(__TAURI_INVOKE("list_media", undefined, options)),
+	/** Gives a clip or a screenshot another name. */
+	renameMedia: (path: string, name: string, options?: InvokeOptions) => typedError<null, AppError>(__TAURI_INVOKE("rename_media", { path, name }, options)),
+	/** Moves a clip or a screenshot to the Recycle Bin. */
+	deleteMedia: (path: string, options?: InvokeOptions) => typedError<null, AppError>(__TAURI_INVOKE("delete_media", { path }, options)),
+	/** Makes a recording of a clip, to edit; its path. */
+	editMedia: (path: string, options?: InvokeOptions) => typedError<string, AppError>(__TAURI_INVOKE("edit_media", { path }, options)),
 	/**
 	 * Opens a bundle in the preview, repairing it first if a crash left it
 	 * recording.
@@ -495,6 +503,16 @@ export type Library = {
 	/**  The folder new recordings go to. */
 	folder: string,
 	projects: ProjectSummary[],
+};
+
+/**  One clip or screenshot. */
+export type MediaItem = {
+	path: string,
+	/**  The file name without its ending. */
+	name: string,
+	screenshot: boolean,
+	/**  When it was last written, in milliseconds since 1970. */
+	modifiedMs: number | null,
 };
 
 export type MicrophoneRef = { kind: "none" } | 

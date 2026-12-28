@@ -335,6 +335,35 @@ pub async fn delete_project(path: String) -> Result<(), AppError> {
     blocking(move || crate::library::delete(std::path::Path::new(&path))).await
 }
 
+/// The clips and screenshots, newest first.
+#[tauri::command]
+pub async fn list_media(app: AppHandle) -> Result<Vec<crate::media::MediaItem>, AppError> {
+    blocking(move || crate::media::list(&app)).await
+}
+
+/// Gives a clip or a screenshot another name.
+#[tauri::command]
+pub async fn rename_media(app: AppHandle, path: String, name: String) -> Result<(), AppError> {
+    blocking(move || crate::media::rename(&app, std::path::Path::new(&path), &name)).await
+}
+
+/// Moves a clip or a screenshot to the Recycle Bin.
+#[tauri::command]
+pub async fn delete_media(app: AppHandle, path: String) -> Result<(), AppError> {
+    blocking(move || crate::media::delete(&app, std::path::Path::new(&path))).await
+}
+
+/// Makes a recording of a clip, to edit; its path.
+#[tauri::command]
+pub async fn edit_media(app: AppHandle, path: String) -> Result<String, AppError> {
+    blocking(move || {
+        let bundle = crate::recording::new_bundle_path(&app)?;
+        br_engine::import_video(std::path::Path::new(&path), &bundle, env!("CARGO_PKG_VERSION"))?;
+        Ok(bundle.to_string_lossy().into_owned())
+    })
+    .await
+}
+
 /// Shows the bundle in File Explorer.
 #[tauri::command]
 pub fn reveal_in_folder(path: String) -> Result<(), AppError> {

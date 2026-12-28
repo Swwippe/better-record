@@ -40,7 +40,7 @@ serde_json = { workspace = true }
 specta = { workspace = true }
 specta-typescript = { workspace = true }
 # Only does something on macOS (rounded windows), but is checked everywhere.
-tauri = { workspace = true, features = ["macos-private-api"] }
+tauri = { workspace = true, features = ["macos-private-api", "protocol-asset"] }
 tauri-plugin-dialog = { workspace = true }
 tauri-plugin-global-shortcut = { workspace = true }
 tauri-plugin-single-instance = { workspace = true }

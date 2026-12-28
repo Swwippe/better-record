@@ -17,6 +17,7 @@ import { SettingsView } from "./features/settings/SettingsView";
 import { useUpdate } from "./features/settings/useUpdate";
 import { useSettings } from "./features/settings/useSettings";
 import { Titlebar } from "./features/shell/Titlebar";
+import { ClipsView } from "./features/clips/ClipsView";
 import { TopNav, type Page } from "./features/shell/TopNav";
 import { useSources } from "./features/sources/useSources";
 import { formatShortcut } from "./lib/keys";
@@ -257,6 +258,14 @@ export function App() {
       />
     ),
     record: <NewRecordingView sources={sources} recorder={recorder} settings={settings} />,
+    clips: (
+      <ClipsView
+        onEdit={openPath}
+        onError={(e) => {
+          setNotice(describe(e));
+        }}
+      />
+    ),
     settings: (
       <SettingsView
         settings={settings}
