@@ -10,6 +10,7 @@ import { LibraryView } from "./features/library/LibraryView";
 import { useLibrary } from "./features/library/useLibrary";
 import { currentChoice } from "./features/recording/lastChoice";
 import { NewRecordingView } from "./features/recording/NewRecordingView";
+import { Countdown2027 } from "./ui/Countdown2027";
 import { MouseEffect } from "./ui/MouseEffect";
 import { useMouseGlow } from "./ui/useMouseGlow";
 import { useRecorder } from "./features/recording/useRecorder";
@@ -285,6 +286,7 @@ export function App() {
     <MotionConfig reducedMotion={settings.animations ? "user" : "always"}>
       <div className="relative flex h-full flex-col">
         <MouseEffect theme={settings.theme} enabled={settings.animations} />
+        {settings.theme === "newyear" && <Countdown2027 />}
         <Titlebar center={<TopNav page={view} onNavigate={setView} recorder={recorder} />}>
           {replayOn && (
             <span className="pointer-events-none fixed bottom-3 left-3 z-50 rounded-full bg-accent px-3 py-1 text-xs font-bold text-white">

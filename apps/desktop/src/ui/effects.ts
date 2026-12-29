@@ -1,6 +1,6 @@
 /** What each theme draws around the mouse. */
 
-export type Theme = "red" | "blue" | "green" | "yellow" | "black";
+export type Theme = "red" | "blue" | "green" | "yellow" | "black" | "newyear";
 
 export type Point = { x: number; y: number };
 
@@ -141,9 +141,77 @@ function spark(at: Point, born: number): Particle {
   };
 }
 
+/** A flake drifting all the way down a window `height` tall. */
+export function flake(width: number, height: number, born: number): Particle {
+  const x = Math.random() * width;
+  // Mostly small and far off; now and then a near one with arms.
+  const near = Math.random() > 0.85;
+  const size = near ? 4 + Math.random() * 4 : 0.8 + Math.random() * 2;
+  const speed = near ? 55 + size * 6 : 22 + size * 14;
+  const sway = Math.random() * Math.PI * 2;
+  return {
+    born,
+    life: ((height + 30) / speed) * 1000,
+    draw: (pen, age) => {
+      const s = age / 1000;
+      const cx = x + Math.sin(s * 0.9 + sway) * 26;
+      const cy = speed * s - 12;
+      pen.shadowColor = "#bcd4ff";
+      if (!near) {
+        pen.fillStyle = `rgb(225 236 255 / ${0.25 + size / 4})`;
+        circle(pen, cx, cy, size);
+        pen.fill();
+        return;
+      }
+      pen.strokeStyle = "rgb(240 247 255 / 0.85)";
+      pen.lineWidth = 1.2;
+      pen.beginPath();
+      for (let i = 0; i < 3; i++) {
+        const a = (i * Math.PI) / 3 + s * 0.6 + sway;
+        pen.moveTo(cx - Math.cos(a) * size, cy - Math.sin(a) * size);
+        pen.lineTo(cx + Math.cos(a) * size, cy + Math.sin(a) * size);
+      }
+      pen.stroke();
+    },
+  };
+}
+
+const COLOURS = ["255 208 90", "150 125 255", "255 105 190", "90 210 255"];
+
+/** A firework bursting at a point, `reach` pixels wide. */
+export function firework(at: Point, born: number, reach = 40): Particle[] {
+  const colour = COLOURS[Math.floor(Math.random() * COLOURS.length)] ?? "255 208 90";
+  const sparks = reach > 60 ? 28 : 10;
+  return Array.from({ length: sparks }, (_, i) => {
+    const angle = (i / sparks) * Math.PI * 2;
+    const far = reach * (0.6 + Math.random() * 0.4);
+    const life = 700 + reach * 5;
+    return {
+      born,
+      life,
+      draw: (pen, age, left) => {
+        // Fast out, then slowing and sinking, with a tail.
+        const out = far * (1 - left * left * left);
+        const drop = (age / 190) ** 2;
+        const x = at.x + Math.cos(angle) * out;
+        const y = at.y + Math.sin(angle) * out + drop;
+        pen.shadowColor = `rgb(${colour})`;
+        pen.strokeStyle = `rgb(${colour} / ${left})`;
+        pen.lineWidth = 2;
+        pen.beginPath();
+        pen.moveTo(x, y);
+        pen.lineTo(x - Math.cos(angle) * far * 0.18 * left, y - Math.sin(angle) * far * 0.18 * left);
+        pen.stroke();
+      },
+    };
+  });
+}
+
 /** What appears as the mouse goes from one place to the next. */
 export function emit(theme: Theme, from: Point, to: Point, born: number): Particle[] {
   switch (theme) {
+    case "newyear":
+      return Math.random() > 0.3 ? [spark(to, born)] : firework(to, born);
     case "blue":
       return [snow(to, born), snow(from, born)];
     case "green":

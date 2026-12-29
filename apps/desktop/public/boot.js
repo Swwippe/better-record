@@ -13,6 +13,8 @@
   } catch {
     // Nothing saved can be read: the red theme.
   }
+  // The limited New Year theme is gone from 2 January 2027.
+  if (theme === "newyear" && new Date() >= new Date(2027, 0, 2)) theme = null;
   document.documentElement.setAttribute("data-theme", theme || "red");
   screen.addEventListener("pointerdown", () => screen.remove());
   // Gone once the name has filled and the app is there behind it.

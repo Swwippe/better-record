@@ -10,7 +10,7 @@ import { ShortcutField } from "./ShortcutField";
 import { useAccounts } from "./useAccounts";
 import { useTypingAllowed } from "./useTypingAllowed";
 import type { UpdateState, Updating } from "./useUpdate";
-import type { Settings } from "./useSettings";
+import { newYearOpen, type Settings } from "./useSettings";
 
 type Props = {
   settings: Settings;
@@ -43,6 +43,7 @@ const themes = [
   { value: "green", label: "☢️", color: "#32ff28" },
   { value: "yellow", label: "🔥", color: "#ffaa00" },
   { value: "black", label: "✨", color: "#d8d8de" },
+  ...(newYearOpen() ? ([{ value: "newyear", label: "🎆", color: "#f5c451" }] as const) : []),
 ] as const;
 const replays = [
   { value: "0", label: t("Off") },
@@ -417,7 +418,7 @@ function Choice<K extends Named>(props: {
 /** Each theme as a card of its own colour. */
 function ThemeCards({ settings }: { settings: Settings }) {
   return (
-    <div className="grid grid-cols-5 gap-3 py-4">
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(5rem,1fr))] gap-3 py-4">
       {themes.map(({ value, label, color }) => (
         <button
           key={value}
@@ -430,7 +431,10 @@ function ThemeCards({ settings }: { settings: Settings }) {
           className="flex h-28 items-center justify-center rounded-xl text-4xl ring-1 ring-fg/15 transition-transform hover:-translate-y-1 aria-pressed:ring-2 aria-pressed:ring-fg"
           style={{ background: `radial-gradient(circle at 30% 20%, ${color}cc, #0d0d10 75%)` }}
         >
-          {label}
+          <span className="flex flex-col items-center gap-1">
+            {label}
+            {value === "newyear" && <span className="text-[11px] font-bold tracking-wide text-white">2027 · LIMITED</span>}
+          </span>
         </button>
       ))}
     </div>

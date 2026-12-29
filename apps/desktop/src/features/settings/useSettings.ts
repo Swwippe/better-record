@@ -2,6 +2,11 @@ import { useCallback, useState } from "react";
 
 import type { ExportFrameRate, ExportResolution } from "../../ipc";
 
+/** The New Year theme is gone from 2 January 2027. */
+export function newYearOpen(now = new Date()) {
+  return now < new Date(2027, 0, 2);
+}
+
 export type Values = {
   animations: boolean;
   /** Seconds counted down before a recording starts. */
@@ -11,7 +16,7 @@ export type Values = {
   /** Images recorded per second. */
   recordingRate: ExportFrameRate;
   /** The colours, and what trails the mouse. */
-  theme: "red" | "blue" | "green" | "yellow" | "black";
+  theme: "red" | "blue" | "green" | "yellow" | "black" | "newyear";
   /** The app shows on the Discord profile. */
   discord: boolean;
   /** The app leaves the screen while it records. */
@@ -55,7 +60,15 @@ const allowed: { readonly [K in keyof Values]: readonly Values[K][] } = {
   countdown: ["0", "3", "5", "10"],
   replay: ["0", "2", "4", "5", "10"],
   recordingRate: ["fps30", "fps60"],
-  theme: ["red", "blue", "green", "yellow", "black"],
+  theme: [
+    "red",
+    "blue",
+    "green",
+    "yellow",
+    "black",
+    // Limited time: once over, a saved choice of it falls back to red.
+    ...(newYearOpen() ? (["newyear"] as const) : []),
+  ],
   discord: [true, false],
   minimize: [true, false],
   followPointer: [true, false],

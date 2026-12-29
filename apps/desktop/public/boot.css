@@ -3,6 +3,7 @@ html { --boot: 255 16 48; --boot-bg: #140a0d; }
 html[data-theme="blue"] { --boot: 30 150 255; --boot-bg: #0a1018; }
 html[data-theme="green"] { --boot: 50 255 40; --boot-bg: #09120a; }
 html[data-theme="yellow"] { --boot: 255 170 0; --boot-bg: #141006; }
+html[data-theme="newyear"] { --boot: 245 196 81; --boot-bg: #070a1f; }
 html[data-theme="black"] { --boot: 255 255 255; --boot-bg: #0c0c0e; }
 
 #boot {
