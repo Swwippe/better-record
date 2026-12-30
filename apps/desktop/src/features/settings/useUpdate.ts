@@ -7,7 +7,8 @@ export type UpdateState =
   | { kind: "checking" }
   /** This is the last version. */
   | { kind: "none" }
-  | { kind: "available"; version: string }
+  /** `atStart`: found by the look the app takes by itself. */
+  | { kind: "available"; version: string; atStart: boolean }
   | { kind: "installing"; version: string; percent: number }
   | { kind: "failed"; message: string };
 
@@ -24,7 +25,7 @@ export function useUpdate(automatic: boolean): Updating {
     if (!quietly) setState({ kind: "checking" });
     call(commands.checkUpdate())
       .then((found) => {
-        setState(found ? { kind: "available", version: found.version } : { kind: "none" });
+        setState(found ? { kind: "available", version: found.version, atStart: quietly } : { kind: "none" });
       })
       .catch((e: unknown) => {
         // Without a network, nobody asked.

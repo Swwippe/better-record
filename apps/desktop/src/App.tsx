@@ -85,6 +85,14 @@ export function App() {
     automaticZooms: settings.automaticZooms,
   });
   const { status, start, clearError } = recorder;
+  // The version found at start installs by itself, once nothing would be lost
+  // by the app restarting: not while recording or editing.
+  const installNow =
+    updating.state.kind === "available" && updating.state.atStart && status === "idle" && view === "library";
+  const { install } = updating;
+  useEffect(() => {
+    if (installNow) install();
+  }, [installNow, install]);
   useMouseGlow(settings.animations);
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", settings.theme);

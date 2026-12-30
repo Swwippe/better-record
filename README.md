@@ -1,68 +1,34 @@
-<p align="center">
-  <img src="apps/desktop/src-tauri/icons/128x128@2x.png" width="96" alt="">
-</p>
+# Better Record
 
-<h1 align="center">Better Record</h1>
+Record your screen, clip your games, and edit them, all in one Windows app.
+This is a personal build for me and my friends.
 
-<p align="center">
-  A free, open-source screen recorder that makes polished videos:<br>
-  smooth zooms, a clean cursor, backgrounds, webcam and subtitles.
-</p>
-
-<p align="center">
-  <a href="#every-feature-system-by-system">Every feature, system by system</a> ·
-  <a href="#building-it">Building it</a>
-</p>
-
-<p align="center">
-  <img src="docs/media/hero.webp" width="820" alt="A form being filled in inside an app: the picture glides towards each click and each word typed.">
-</p>
-
-You record your screen or a window. Better Record remembers where you clicked
-and typed, and turns the raw recording into a video that is pleasant to watch.
-Everything can then be changed, and nothing leaves your computer unless you
-send it yourself.
-
-> **Early version**, made and tested mostly on Windows 11: expect rough edges. See [what works where](#every-feature-system-by-system).
-
-| A round magnifier | The same recording, vertical |
-|:---:|:---:|
-| <img src="docs/media/lens.webp" width="540" alt="A round magnifier enlarges the part of the screen being used."> | <img src="docs/media/tall.webp" width="200" alt="The same recording as a vertical video that follows the cursor."> |
-
-These videos are one recording, exported by the app without any manual editing.
-
-<img src="docs/media/editor.webp" alt="The editor: backgrounds on the left, the preview in the middle, the timeline and its zoom block at the bottom.">
+**[Download the latest version](https://github.com/Swwippe/better-record/releases/latest)**: get the file ending in `-setup.exe` and run it. If Windows warns you, click **More info**, then **Run anyway**.
 
 ## What it does
 
-**Records**
+**Clipping**
+- Instant replay: keeps the last 2, 4, 5 or 10 minutes, and `Alt+F10` saves them, with game and mic sound.
+- Screenshots with `F7`.
+- A chime and a pop-up when something is saved. Both shortcuts can be changed in Settings.
 
-- A whole screen or one window, up to 60 images per second, encoded by the
-  graphics card (NVIDIA, AMD, Intel) with a software encoder as a fallback
-- What the computer plays and your microphone, on separate tracks
-- Your webcam, in its own file
-- A countdown, a small bar with pause and stop, and a keyboard shortcut
-- If the app or the computer crashes, the recording is kept up to its last second
+**Your library**
+- A Clips page for clips, screenshots and GIFs: play, rename, delete, open the folder or edit.
+- A GIF maker for short moments.
+- Import MP4 videos into the editor.
 
-**Edits, without ever changing the recording**
+**Recording and editing**
+- Record a screen or a window, with computer sound and microphone, then edit and export it.
 
-- Automatic zooms on clicks and on what you type, a zoom in a circle, 3D tilt
-- A smoothed cursor in several styles and sizes, with click effects
-- Backgrounds, rounded corners, shadows, motion blur
-- Horizontal, square or vertical video that follows the cursor
-- Cuts, speed, blurred areas, shortcuts shown on screen
-- Noise removal, clearer voice, music lowered while you speak
-- Subtitles in about thirty languages, made on your computer, word by word
-- A webcam that moves by itself: full screen when you only speak, beside the
-  screen when you point at it, in its corner when you use it
+**Looks**
+- Glass themes with their own mouse effects, including a limited New Year 2027 theme.
+- Discord profile status showing the game you are playing.
 
-**Exports**
+**Updates** install by themselves when the app starts. Settings can turn this off.
 
-- MP4 in 1080p or 4K, at 30 or 60 images per second
-- To your own Google Drive or Dropbox, with a link to share. There is no Better
-  Record server and no Better Record account
+Saved files: clips are in `Videos\Better Record\Clips`, screenshots and GIFs in `Pictures\Better Record`.
 
-The app speaks English, French, Spanish, German, Portuguese and Italian.
+Built on the open source Better Record project; the sections below come from it.
 
 ## Every feature, system by system
 
