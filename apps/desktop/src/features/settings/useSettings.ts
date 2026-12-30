@@ -16,7 +16,7 @@ export type Values = {
   /** Images recorded per second. */
   recordingRate: ExportFrameRate;
   /** The colours, and what trails the mouse. */
-  theme: "red" | "blue" | "green" | "yellow" | "black" | "newyear";
+  theme: "red" | "blue" | "green" | "yellow" | "black" | "pink" | "newyear";
   /** The app shows on the Discord profile. */
   discord: boolean;
   /** The app leaves the screen while it records. */
@@ -66,6 +66,7 @@ const allowed: { readonly [K in keyof Values]: readonly Values[K][] } = {
     "green",
     "yellow",
     "black",
+    "pink",
     // Limited time: once over, a saved choice of it falls back to red.
     ...(newYearOpen() ? (["newyear"] as const) : []),
   ],

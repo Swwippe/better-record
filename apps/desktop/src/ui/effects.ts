@@ -1,6 +1,6 @@
 /** What each theme draws around the mouse. */
 
-export type Theme = "red" | "blue" | "green" | "yellow" | "black" | "newyear";
+export type Theme = "red" | "blue" | "green" | "yellow" | "black" | "pink" | "newyear";
 
 export type Point = { x: number; y: number };
 
@@ -207,9 +207,37 @@ export function firework(at: Point, born: number, reach = 40): Particle[] {
   });
 }
 
+function sparkle(at: Point, born: number): Particle {
+  const x = at.x + spread(34);
+  const y = at.y + spread(34);
+  const size = 3 + Math.random() * 7;
+  const drift = spread(30);
+  return {
+    born,
+    life: 750,
+    draw: (pen, age, left) => {
+      // A four-pointed star that twinkles and slowly falls.
+      const r = size * left * (0.75 + 0.25 * Math.sin(age / 60 + size));
+      const cx = x + (drift * age) / 750;
+      const cy = y + age / 25;
+      pen.shadowColor = "#ff149d";
+      pen.fillStyle = size > 8 ? `rgb(255 225 243 / ${left})` : `rgb(255 20 157 / ${left})`;
+      pen.beginPath();
+      pen.moveTo(cx, cy - r);
+      pen.quadraticCurveTo(cx, cy, cx + r, cy);
+      pen.quadraticCurveTo(cx, cy, cx, cy + r);
+      pen.quadraticCurveTo(cx, cy, cx - r, cy);
+      pen.quadraticCurveTo(cx, cy, cx, cy - r);
+      pen.fill();
+    },
+  };
+}
+
 /** What appears as the mouse goes from one place to the next. */
 export function emit(theme: Theme, from: Point, to: Point, born: number): Particle[] {
   switch (theme) {
+    case "pink":
+      return [sparkle(from, born), sparkle(to, born), sparkle(to, born)];
     case "newyear":
       return Math.random() > 0.3 ? [spark(to, born)] : firework(to, born);
     case "blue":

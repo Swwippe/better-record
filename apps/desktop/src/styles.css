@@ -266,6 +266,22 @@
   --color-block-to: #55555e;
 }
 
+/* Black with a tint of hot neon pink. */
+:root[data-theme="pink"] {
+  --glow: 255 20 157;
+  --color-bg: #050204;
+  --color-panel: rgb(255 120 200 / 0.055);
+  --color-raised: rgb(40 8 27 / 0.88);
+  --color-accent: #d6007f;
+  --color-accent-hover: #f20d91;
+  --color-accent-soft: rgb(255 20 157 / 0.22);
+  --color-accent-text: #ff7ac8;
+  --color-brand-from: #ff149d;
+  --color-brand-to: #5c0036;
+  --color-block-from: #6e0042;
+  --color-block-to: #d6007f;
+}
+
 /* The settings page shown slides in when its tab is chosen. */
 .settings-panel {
   animation: settings-in 220ms ease-out;

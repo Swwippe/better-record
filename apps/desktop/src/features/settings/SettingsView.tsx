@@ -43,6 +43,7 @@ const themes = [
   { value: "green", label: "☢️", color: "#32ff28" },
   { value: "yellow", label: "🔥", color: "#ffaa00" },
   { value: "black", label: "✨", color: "#d8d8de" },
+  { value: "pink", label: "💖", color: "#ff149d" },
   ...(newYearOpen() ? ([{ value: "newyear", label: "🎆", color: "#f5c451" }] as const) : []),
 ] as const;
 const replays = [
