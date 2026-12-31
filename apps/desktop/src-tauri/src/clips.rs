@@ -2,11 +2,14 @@
 
 use std::path::Path;
 use std::sync::OnceLock;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::Duration;
 
 use tauri::{AppHandle, Manager, PhysicalPosition, WebviewUrl, WebviewWindowBuilder};
 
-const LABEL: &str = "toast";
+/// Each pop-up has its own label: closing one takes a moment, and its name is
+/// not free until then.
+static COUNT: AtomicU32 = AtomicU32::new(0);
 static APP: OnceLock<AppHandle> = OnceLock::new();
 
 /// Pops up after each clip from now on.
@@ -97,26 +100,32 @@ pub(crate) fn popup(app: &AppHandle, title: &str, path: &Path) {
 }
 
 fn popup_named(app: &AppHandle, title: &str, name: &str) {
-    if let Err(e) = show(app, title, name) {
+    let number = COUNT.fetch_add(1, Ordering::Relaxed);
+    let label = format!("toast-{number}");
+    // The one before makes way.
+    if let Some(old) = number
+        .checked_sub(1)
+        .and_then(|n| app.get_webview_window(&format!("toast-{n}")))
+    {
+        let _ = old.destroy();
+    }
+    if let Err(e) = show(app, &label, title, name) {
         tracing::warn!("the pop-up could not be shown: {e}");
         return;
     }
     std::thread::sleep(Duration::from_secs(5));
-    if let Some(window) = app.get_webview_window(LABEL) {
+    if let Some(window) = app.get_webview_window(&label) {
         let _ = window.destroy();
     }
 }
 
-fn show(app: &AppHandle, title: &str, name: &str) -> tauri::Result<()> {
-    if let Some(old) = app.get_webview_window(LABEL) {
-        old.destroy()?;
-    }
+fn show(app: &AppHandle, label: &str, title: &str, name: &str) -> tauri::Result<()> {
     let script = format!(
         "window.clipTitle = {}; window.clipName = {};",
         serde_json::Value::from(title),
         serde_json::Value::from(name)
     );
-    let window = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("index.html#toast".into()))
+    let window = WebviewWindowBuilder::new(app, label, WebviewUrl::App("index.html#toast".into()))
         .additional_browser_args(&crate::webview::arguments(app.state::<crate::webview::Gpu>().0))
         .initialization_script(script)
         .title("Clip saved")

@@ -317,24 +317,36 @@ impl Background {
         let bundle = std::env::temp_dir().join("better-record-replay.brec");
         // Left by a run that did not close it.
         let _ = std::fs::remove_dir_all(&bundle);
-        let session = RecordingSession::start(&RecordingConfig {
-            replay_minutes: minutes,
-            clips_only: Some(clips),
-            bundle: bundle.clone(),
-            target: CaptureTarget::Display(display.id.clone()),
-            follow_pointer: false,
-            drawing: false,
-            fps: 60,
-            encoder: EncoderPreference::HardwareFirst,
-            adapter: None,
-            webcam: None,
-            own_shortcut: crate::shortcut::chord(app),
-            sound: SoundConfig {
-                system: true,
-                microphone: Some(MicrophoneChoice::Default),
-            },
-            app_version: env!("CARGO_PKG_VERSION").to_owned(),
-        })?;
+        let start = |microphone| {
+            RecordingSession::start(&RecordingConfig {
+                replay_minutes: minutes,
+                clips_only: Some(clips.clone()),
+                bundle: bundle.clone(),
+                target: CaptureTarget::Display(display.id.clone()),
+                follow_pointer: false,
+                drawing: false,
+                fps: 60,
+                encoder: EncoderPreference::HardwareFirst,
+                adapter: None,
+                webcam: None,
+                own_shortcut: crate::shortcut::chord(app),
+                sound: SoundConfig {
+                    system: true,
+                    microphone,
+                },
+                app_version: env!("CARGO_PKG_VERSION").to_owned(),
+            })
+        };
+        // A PC with no microphone, or one Windows will not let it use, still
+        // gets its clips: with the computer's sound alone.
+        let session = match start(Some(MicrophoneChoice::Default)) {
+            Ok(session) => session,
+            Err(e) => {
+                tracing::warn!("instant replay without the microphone: {e}");
+                let _ = std::fs::remove_dir_all(&bundle);
+                start(None)?
+            }
+        };
         *running = Some((minutes, session, bundle));
         Ok(true)
     }
