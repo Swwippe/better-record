@@ -18,6 +18,7 @@ import { SettingsView } from "./features/settings/SettingsView";
 import { useUpdate } from "./features/settings/useUpdate";
 import { useSettings } from "./features/settings/useSettings";
 import { Titlebar } from "./features/shell/Titlebar";
+import { AchievementsView } from "./features/achievements/AchievementsView";
 import { ClipsView } from "./features/clips/ClipsView";
 import { TopNav, type Page } from "./features/shell/TopNav";
 import { useSources } from "./features/sources/useSources";
@@ -267,6 +268,13 @@ export function App() {
       />
     ),
     record: <NewRecordingView sources={sources} recorder={recorder} settings={settings} />,
+    achievements: (
+      <AchievementsView
+        onError={(e) => {
+          setNotice(describe(e));
+        }}
+      />
+    ),
     clips: (
       <ClipsView
         onEdit={openPath}

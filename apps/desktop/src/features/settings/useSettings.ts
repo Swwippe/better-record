@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 
 import type { ExportFrameRate, ExportResolution } from "../../ipc";
+import { seasonKey, seasonNow, type Season } from "./seasons";
 
 /** The New Year theme is gone from 2 January 2027. */
 export function newYearOpen(now = new Date()) {
@@ -16,7 +17,7 @@ export type Values = {
   /** Images recorded per second. */
   recordingRate: ExportFrameRate;
   /** The colours, and what trails the mouse. */
-  theme: "red" | "blue" | "green" | "yellow" | "black" | "pink" | "newyear";
+  theme: "red" | "blue" | "green" | "yellow" | "black" | "pink" | "newyear" | Season;
   /** The app shows on the Discord profile. */
   discord: boolean;
   /** The app leaves the screen while it records. */
@@ -115,9 +116,22 @@ export type Settings = Values & { set: <K extends keyof Values>(key: K, value: V
 /** Preferences of this computer, kept by the web view. */
 export function useSettings(): Settings {
   const [values, setValues] = useState(() => readSettings((key) => localStorage.getItem(key)));
+  // The season's theme that was turned down for another, if any.
+  const [skipped, setSkipped] = useState(() => localStorage.getItem("seasonSkipped"));
+  const season = seasonNow();
   const set = useCallback(<K extends keyof Values>(key: K, value: Values[K]) => {
+    if (key === "theme") {
+      const now = seasonNow();
+      // A season's theme is never saved: it only comes and goes.
+      const next = now && value !== now ? seasonKey(now) : null;
+      if (next) localStorage.setItem("seasonSkipped", next);
+      else localStorage.removeItem("seasonSkipped");
+      setSkipped(next);
+      if (value === now) return;
+    }
     localStorage.setItem(key, text(value));
     setValues((v) => ({ ...v, [key]: value }));
   }, []);
-  return { ...values, set };
+  const theme = season && skipped !== seasonKey(season) ? season : values.theme;
+  return { ...values, theme, set };
 }

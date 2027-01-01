@@ -282,6 +282,51 @@
   --color-block-to: #d6007f;
 }
 
+:root[data-theme="halloween"] {
+  --glow: 255 122 0;
+  --color-bg: #0c0610;
+  --color-panel: rgb(255 122 0 / 0.08);
+  --color-raised: rgb(24 18 30 / 0.9);
+  --color-accent: #c2560a;
+  --color-accent-hover: #dd6a12;
+  --color-accent-soft: rgb(255 122 0 / 0.22);
+  --color-accent-text: #ffb066;
+  --color-brand-from: rgb(255 122 0);
+  --color-brand-to: #4b1570;
+  --color-block-from: #4b1570;
+  --color-block-to: #c2560a;
+}
+
+:root[data-theme="christmas"] {
+  --glow: 230 40 60;
+  --color-bg: #04130c;
+  --color-panel: rgb(230 40 60 / 0.08);
+  --color-raised: rgb(24 18 30 / 0.9);
+  --color-accent: #c01d2e;
+  --color-accent-hover: #da2c3e;
+  --color-accent-soft: rgb(230 40 60 / 0.22);
+  --color-accent-text: #ff9aa4;
+  --color-brand-from: rgb(230 40 60);
+  --color-brand-to: #0d6b3a;
+  --color-block-from: #0d6b3a;
+  --color-block-to: #c01d2e;
+}
+
+:root[data-theme="summer"] {
+  --glow: 0 200 210;
+  --color-bg: #04161c;
+  --color-panel: rgb(0 200 210 / 0.08);
+  --color-raised: rgb(24 18 30 / 0.9);
+  --color-accent: #007f8a;
+  --color-accent-hover: #009aa7;
+  --color-accent-soft: rgb(0 200 210 / 0.22);
+  --color-accent-text: #6ff0f5;
+  --color-brand-from: rgb(0 200 210);
+  --color-brand-to: #b85c00;
+  --color-block-from: #b85c00;
+  --color-block-to: #007f8a;
+}
+
 /* The settings page shown slides in when its tab is chosen. */
 .settings-panel {
   animation: settings-in 220ms ease-out;

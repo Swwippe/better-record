@@ -10,6 +10,8 @@ import { ShortcutField } from "./ShortcutField";
 import { useAccounts } from "./useAccounts";
 import { useTypingAllowed } from "./useTypingAllowed";
 import type { UpdateState, Updating } from "./useUpdate";
+import { seasonNow } from "./seasons";
+import { SoundChoice } from "./SoundRow";
 import { newYearOpen, type Settings } from "./useSettings";
 
 type Props = {
@@ -46,6 +48,11 @@ const themes = [
   { value: "pink", label: "💖", color: "#ff149d" },
   ...(newYearOpen() ? ([{ value: "newyear", label: "🎆", color: "#f5c451" }] as const) : []),
 ] as const;
+const seasonal = {
+  halloween: { value: "halloween", label: "🎃", color: "#ff7a00" },
+  christmas: { value: "christmas", label: "🎄", color: "#d11f2f" },
+  summer: { value: "summer", label: "🌴", color: "#00b8c4" },
+} as const;
 const replays = [
   { value: "0", label: t("Off") },
   { value: "2", label: "2 min" },
@@ -265,6 +272,9 @@ export function SettingsView({ settings, folder, onRevealFolder, onFolderChanged
           <Row icon="keyboard" title={t("Instant replay shortcut")} detail={t("Saves a clip from any app")}>
             <ShortcutField replay onError={failed} />
           </Row>
+          <Row icon="record" title={t("Save sound")} detail={t("Plays when a clip or screenshot is saved")}>
+            <SoundChoice />
+          </Row>
           <Row icon="keyboard" title={t("Screenshot shortcut")} detail={t("Takes a picture of the screen")}>
             <ShortcutField screenshot onError={failed} />
           </Row>
@@ -420,7 +430,7 @@ function Choice<K extends Named>(props: {
 function ThemeCards({ settings }: { settings: Settings }) {
   return (
     <div className="grid grid-cols-[repeat(auto-fit,minmax(5rem,1fr))] gap-3 py-4">
-      {themes.map(({ value, label, color }) => (
+      {[...themes, ...[seasonNow()].flatMap((s) => (s ? [seasonal[s]] : []))].map(({ value, label, color }) => (
         <button
           key={value}
           type="button"

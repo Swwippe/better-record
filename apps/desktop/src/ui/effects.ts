@@ -1,6 +1,6 @@
 /** What each theme draws around the mouse. */
 
-export type Theme = "red" | "blue" | "green" | "yellow" | "black" | "pink" | "newyear";
+export type Theme = "red" | "blue" | "green" | "yellow" | "black" | "pink" | "newyear" | "halloween" | "christmas" | "summer";
 
 export type Point = { x: number; y: number };
 
@@ -233,9 +233,35 @@ function sparkle(at: Point, born: number): Particle {
   };
 }
 
+/** A little picture that drifts and fades. */
+function picture(at: Point, born: number, choices: readonly string[], fall: number): Particle {
+  const mark = choices[Math.floor(Math.random() * choices.length)] ?? "";
+  const x = at.x + spread(30);
+  const y = at.y + spread(30);
+  const drift = spread(50);
+  const size = 12 + Math.random() * 12;
+  return {
+    born,
+    life: 800,
+    draw: (pen, age, left) => {
+      pen.globalAlpha = left;
+      pen.shadowColor = "transparent";
+      pen.font = `${String(size)}px sans-serif`;
+      pen.fillText(mark, x + (drift * age) / 800, y + (fall * age) / 800);
+      pen.globalAlpha = 1;
+    },
+  };
+}
+
 /** What appears as the mouse goes from one place to the next. */
 export function emit(theme: Theme, from: Point, to: Point, born: number): Particle[] {
   switch (theme) {
+    case "halloween":
+      return [picture(to, born, ["🎃", "🦇", "👻"], -50)];
+    case "christmas":
+      return [snow(from, born), picture(to, born, ["🎄", "🎁", "❄️"], 60)];
+    case "summer":
+      return [picture(to, born, ["☀️", "🌴", "🍉", "🐚"], -30)];
     case "pink":
       return [sparkle(from, born), sparkle(to, born), sparkle(to, born)];
     case "newyear":

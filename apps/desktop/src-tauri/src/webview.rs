@@ -12,7 +12,8 @@ use windows::core::Interface;
 /// The others turn off parts of the browser a local page never uses.
 const ARGUMENTS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection \
      --renderer-process-limit=1 --disable-background-networking --disable-component-update \
-     --disable-sync --disable-extensions";
+     --disable-sync --disable-extensions \
+     --autoplay-policy=no-user-gesture-required";
 
 /// Whether this run of the app draws its page with the GPU.
 #[derive(Debug, Clone, Copy)]
